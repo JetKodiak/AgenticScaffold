@@ -17,7 +17,7 @@ from .model import Rejected, fingerprint, require
 from .reconcile import state
 from .review import show
 from .vm import Runtime, parse_json, read_owned
-from .tracking import CONTRACT_FIELDS
+from .tracking import validate_fields
 from .vm_probe import prove
 
 
@@ -83,13 +83,11 @@ def dispatch(args):
     if verb == "fingerprints":
         contracts = parse_json(read_owned(args.file, 2 * 1024 * 1024))
         require(
-            isinstance(contracts, dict)
-            and all(
-                isinstance(spec, dict) and set(spec) == set(CONTRACT_FIELDS.split())
-                for spec in contracts.values()
-            ),
+            isinstance(contracts, dict),
             "Supply a mapping of function identifiers to reviewed specifications",
         )
+        for spec in contracts.values():
+            validate_fields(spec)
         return {"contracts": {name: fingerprint(spec) for name, spec in contracts.items()}}
     if verb == "doctor":
         runtime = Runtime(args.runtime)

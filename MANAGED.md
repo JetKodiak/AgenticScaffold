@@ -64,6 +64,22 @@ Every reply needs `action` and a nonempty `purpose`. The owner supplies the task
 
 A designer specification names `path`, qualified `name`, normalized `signature`, `purpose`, `inputs`, `outputs`, `errors`, `effects`, `behavior`, `examples`, `dependencies`, `origin` and `retired`. Describe defaults, types and constraints. Supply at least one example. Dependencies and examples are lists of strings. Use null for a new function's origin or an existing ID for an extracted helper. Submit the origin before its helper. A rename or move keeps the ID. Retiring an ID prevents reuse. A later function with that name needs a fresh ID.
 
+## Decorated functions and packages
+
+Keep the declared Python signature in the specification, including `self` or `cls`. For a decorated function, the observation lists normalized expressions in source order without `@`. To require an exact match, include the optional `decorators` list in the reviewed specification before computing fingerprints. For example, use `"decorators": ["staticmethod", "lru_cache(maxsize=2)"]`. An empty list forbids decorators. Omitting the field leaves the supported forms available. A changed implementation always needs fresh verification.
+
+| Declaration | How to exercise it in a `call` case |
+| --- | --- |
+| `@property` or `@cached_property` | Request `Settings.size` with no arguments. The verifier constructs an instance and reads the value. |
+| `@size.setter` or `@size.deleter` | Give each accessor its own ID and qualified name, such as `Settings.size.setter`. Supply the new value for a setter. Check any persistent effects separately. |
+| `@staticmethod` or `@classmethod` | Request `Factory.scale` with the caller's arguments. Neither method requires an instance. |
+| Cache decorators and async functions | Use the function's qualified name. The guest awaits a coroutine result. Each case starts in a fresh VM. |
+| A command that exposes a callback | Request `ping.callback` and cover the declared `ping` ID. Test any registration helpers as well. |
+
+The [supported names](src/agentic_scaffold/tracking.py) include `functools.cache`, `functools.lru_cache`, `typing.final`, `typing.override`, `abc.abstractmethod` and common command forms such as `@bot.command(name="ping")`, `@bot.event`, `@commands.command()` and `@bot.tree.command()`. Decorator factories must use literal arguments. Unknown forms still require review. The [offline example](tests/test_drivers.py) uses a small Python object with a callback. The guest has no Discord client package, account or network connection.
+
+Use file paths such as `src/ratings/service.py` for `module`. With `src/ratings/__init__.py` present, the guest imports the package, checks the loaded file path and resolves relative imports. Standalone files still run by path. Package initializers run inside the guest. Any functions they define need contracts and independent coverage.
+
 ## Propose file changes
 
 An operation needs `operation`, `path` and `purpose`. Paths use forward slashes and exact spelling. The writer refuses traversal, case or Unicode collisions, reserved control paths and destinations that are already occupied. Use between one and 100 operations in a batch. An empty batch is available for import, a new assignment, a contract-only change or a fresh check of earlier work.
@@ -87,9 +103,9 @@ Every named case must pass. The verifier also compares all specification digests
 | --- | --- |
 | `file` | Give `path` and `expect`, either a lowercase SHA-256, `directory` or `absent`. |
 | `replacement` | Give `path`, `before` and `after`. The accepted file must contain the old text once. The entire proposed file must match that single change. |
-| `call` | Give `module` as a Python path, qualified `name`, `args`, `kwargs`, `covers` and `expect`. Expect one key, either `return` with a JSON value or `raises` with an exception class name. Methods require an instance constructible without arguments. |
+| `call` | Give `module` as a Python path, qualified `name`, `args`, `kwargs`, `covers` and `expect`. Expect one key, either `return` with a JSON value or `raises` with an exception class name. Instance methods and properties require a class constructible without arguments. |
 | `script` | Give Python `path`, string `args`, `covers` and `expect` with exact `exit`, `stdout` and `stderr`. |
-| `unittest` | Give a `directory`, exact `tests` IDs and `covers`. Discover `test_*.py`. Empty, missing, extra, skipped, failing and expected-failure tests prevent acceptance. This case covers test functions. Product code needs independent outcomes. |
+| `unittest` | Give a `directory`, exact `tests` IDs and `covers`. Each `test_*.py` file must define a discovered test case. Put `__init__.py` in nested test folders. Empty, missing, extra, skipped, failing and expected-failure tests prevent acceptance. This case covers test functions. Product code needs independent outcomes. |
 | `project` | Give `count` and `covers`. Run the starter's `scripts/check.py` and require one complete passing suite of that size. |
 | `preferences` | Give `covers` for the greeting functions. The fixed protocol exercises ten steps and checks saved storage after each boot. |
 

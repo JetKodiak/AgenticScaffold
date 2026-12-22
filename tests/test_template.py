@@ -1,12 +1,14 @@
 """Black-box template release checks. Point AGENTIC_TEMPLATE at a trusted checkout."""
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 
 
@@ -97,6 +99,63 @@ class TemplateRelease(unittest.TestCase):
         (self.root / "docs/tasks").rename(self.root / "docs/removed")
         self.assertIn("tasks", self.shell("python3 -I -B scripts/check.py", 1))
 
+    def test_nested_test_cannot_disappear(self):
+        folder = self.root / "tests" / "features" / "notifications"
+        folder.mkdir(parents=True)
+        nested = folder / "test_delivery.py"
+        failure = (
+            "import unittest\nclass Delivery(unittest.TestCase):\n"
+            "    def test_delivery(self): self.fail('message lost')\n"
+        )
+        nested.write_text(failure)
+        for parent in (folder.parent, folder):
+            output = self.shell("python3 -I -B scripts/check.py", 1)
+            self.assertIn("features/notifications/test_delivery.py", output)
+            self.assertIn("__init__.py", output)
+            (parent / "__init__.py").touch()
+        self.assertIn("message lost", self.shell("python3 -I -B scripts/check.py", 1))
+        nested.write_text(failure.replace("self.fail('message lost')", "pass"))
+        before = fingerprint(self.root)
+        self.assertIn("Ran 5 tests", self.shell("python3 -I -B scripts/check.py"))
+        self.assertEqual(before, fingerprint(self.root))
+
+    def test_discovery_must_cover_each_test_file(self):
+        tests = self.root / "tests"
+        for name, source in (
+            ("test_empty.py", "# No tests defined\n"),
+            ("test_bad-name.py", "raise RuntimeError('unreachable')\n"),
+            ("test_filtered.py", "def load_tests(loader, tests, pattern): return tests\n"),
+        ):
+            with self.subTest(name=name):
+                path = tests / name
+                path.write_text(source)
+                self.assertIn(name, self.shell("python3 -I -B scripts/check.py", 1))
+                path.unlink()
+        folder = tests / "filtered"
+        folder.mkdir()
+        (folder / "__init__.py").write_text("def load_tests(loader, tests, pattern): return tests\n")
+        (folder / "test_hidden.py").write_text(
+            "import unittest\nclass Hidden(unittest.TestCase):\n    def test_hidden(self): self.fail()\n"
+        )
+        self.assertIn("filtered/test_hidden.py", self.shell("python3 -I -B scripts/check.py", 1))
+
+    def test_published_template_matches_import_policies(self):
+        examples = Path(__file__).resolve().parents[1] / "examples" / "starter"
+        for policy in ("policy.json", "guide-policy.json"):
+            cases = json.loads((examples / policy).read_bytes())["cases"]
+            pinned = {c["path"]: c["expect"] for c in cases.values() if c["kind"] == "file"}
+            self.assertEqual(set(pinned), {
+                "scripts/check.py", "src/preflight.py", "tests/test_preflight.py",
+                ".github/workflows/check.yml",
+            })
+            for name, expected in pinned.items():
+                self.assertEqual(hashlib.sha256((self.root / name).read_bytes()).hexdigest(),
+                                 expected, f"{policy} does not match {name}")
+        replacement = cases["guide replacement"]
+        readme = (self.root / "README.md").read_text()
+        self.assertEqual(readme.count(replacement["before"]), 1)
+        self.assertNotIn(replacement["after"], readme)
+
     def test_different_project_and_rehearsed_manual_upgrade(self):
         # This is a synthetic earlier copy, not a claim about a published release.
         for name in ("src/preflight.py", "tests/test_preflight.py"):
@@ -114,9 +173,11 @@ class TemplateRelease(unittest.TestCase):
         ):
             (self.root / name).write_text("# Mass conversion\n\nConvert kilograms to grams.\n")
         settings = self.root / "scaffold.toml"
-        settings.write_text(
-            settings.read_text().replace("0.1.0", "0.0.1") + '\n[local]\nunits = "metric"\n'
-        )
+        current = tomllib.loads(settings.read_text())
+        older = settings.read_text()
+        for key in ("origin_version", "template_version", "manager_version"):
+            older = older.replace(f'{key} = "{current[key]}"', f'{key} = "0.0.1"')
+        settings.write_text(older + '\n[local]\nunits = "metric"\n')
         check = self.root / "scripts/check.py"
         check.write_text(check.read_text() + "\n# Simulated older release\n")
         old = self.home / "prior"
@@ -127,8 +188,8 @@ class TemplateRelease(unittest.TestCase):
         shutil.copyfile(TEMPLATE / "scripts/check.py", check)
         settings.write_text(
             settings.read_text()
-            .replace('template_version = "0.0.1"', 'template_version = "0.1.0"')
-            .replace('manager_version = "0.0.1"', 'manager_version = "0.1.0"')
+            .replace('template_version = "0.0.1"', f'template_version = "{current["template_version"]}"')
+            .replace('manager_version = "0.0.1"', f'manager_version = "{current["manager_version"]}"')
         )
         self.assertIn("test_grams", self.shell("python3 -I -B scripts/check.py"))
         self.assertIn('origin_version = "0.0.1"', settings.read_text())

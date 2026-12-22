@@ -1,4 +1,4 @@
-"""Exercise the real 0.1.0 inspection tool before and after a 0.2.0 inspection."""
+"""Reopen an earlier manager's inspection baseline after a 0.2.1 inspection."""
 
 import argparse
 import hashlib
@@ -49,14 +49,12 @@ def main():
                 raise ValueError((verb, child.returncode, child.stderr[:400]))
             return json.loads(child.stdout)
 
-        for tool, version in ((old, "0.1.0"), (new, "0.2.0")):
-            if (
-                subprocess.check_output(
-                    [tool, "--version"], cwd=root, env=environment, text=True, timeout=15
-                ).strip()
-                != version
-            ):
-                raise ValueError("Unexpected release")
+        for tool, allowed in ((old, {"0.1.0", "0.2.0"}), (new, {"0.2.1"})):
+            version = subprocess.check_output(
+                [tool, "--version"], cwd=root, env=environment, text=True, timeout=15
+            ).strip()
+            if version not in allowed:
+                raise ValueError(f"Expected one of {sorted(allowed)}, found {version}")
         baseline = inspect(old, "init")
         copy = root / "untouched"
         shutil.copytree(owner, copy)

@@ -1,17 +1,48 @@
-# AgenticScaffold manager 0.2.0
+# AgenticScaffold manager 0.2.1
 
 The owner can run assigned programs against a private project, review a proposed revision and accept it after independent checks. The manager stores the files, contracts, decisions and recovery history outside the starter. It runs each program in a new Linux VM on an Apple silicon Mac.
 
 **The restrictions apply to programs launched by the manager.** A person or an agent with access to the owner's Mac account can still change host files. Give a worker only the read-only project view and one request channel. Keep the owner command, backups and verifier policy private. The examples use scripted Python programs. They do not connect to a model service or authenticate a person.
 
-## Try a first project
+## Install from a fresh clone
 
-Run the following commands from the manager directory. The local installation includes the command and its worker under `bin/`. To build another installation, follow [installation and recovery](INSTALL.md). Use a new directory for each trial.
+GitHub contains source only. Use Git and Python 3.11 or later on macOS or Linux. Start in a directory outside any project. If you already cloned the [manager branch](https://github.com/JetKodiak/AgenticScaffold/tree/manager), run the last two commands in that directory.
 
 ```sh
+git clone --single-branch --branch manager https://github.com/JetKodiak/AgenticScaffold.git AgenticScaffoldManager
+cd AgenticScaffoldManager
+python3 -I -B install.py bin
+./bin/agentic-scaffold --version
+```
+
+Expect `0.2.1`. The installer preserves an existing executable. See [installation and recovery](INSTALL.md) for upgrades. You can now [inspect a host checkout](#inspect-a-host-checkout).
+
+The [starter on main](https://github.com/JetKodiak/AgenticScaffold/tree/main) is a separate template. To run the compatibility tests or import the example, place the 0.1.1 starter beside this manager. Skip the clone command if it is already there.
+
+```sh
+git clone --single-branch --branch main https://github.com/JetKodiak/AgenticScaffold.git ../AgenticScaffold
+python3 -I -B -m unittest discover -s tests -v
+```
+
+If you keep the starter elsewhere, set `AGENTIC_TEMPLATE` to the absolute path of the trusted copy before testing. The tests run that copy's code. The [manager workflow](.github/workflows/manager.yml) runs the portable suite on Linux and macOS. It does not boot virtual machines.
+
+## Build the isolated worker
+
+The managed examples require an Apple silicon Mac with virtualization enabled, the Apple command line development tools and a network connection for the first build. Run these commands in the manager directory after installing the owner command.
+
+```sh
+python3 -I -B worker/build.py bin/worker --cache bin/packages
 tool=./bin/agentic-scaffold
-"$tool" --version
 "$tool" managed doctor
+```
+
+Stop if either guest fails any of the 21 checks. The host command `doctor` and the VM command `managed doctor` have different scopes.
+
+## Try a first project
+
+In the same shell, create a new temporary directory for each trial.
+
+```sh
 trial=$(mktemp -d /private/tmp/agentic-example.XXXXXX)
 project="$trial/greetings"
 "$tool" managed create "$project" --policy examples/greetings/policy.json
@@ -55,7 +86,7 @@ The private JSON includes the rejected proposal. Treat the report as sensitive. 
 
 ## Import the starter
 
-Use a reviewed copy with no secrets. The [starter policy](examples/starter/policy.json) covers the original 0.1.0 example, its tests, check command and workflow. Those four files must have the expected bytes. The implementer in this assignment has no edit permissions.
+Use a reviewed copy with no secrets. The [starter policy](examples/starter/policy.json) pins the 0.1.1 example, its tests, check command and workflow. Those four files must have the expected bytes. The implementer in this assignment has no edit permissions. For a 0.1.0 starter, keep the [0.2.0 manager and policy](https://github.com/JetKodiak/AgenticScaffold/tree/bcebb515414d2c77398ae110b277f55f9a1f03b7) with that project. See [version compatibility](INSTALL.md#version-compatibility).
 
 ```sh
 project="$trial/starter"
@@ -91,4 +122,4 @@ Host `doctor` returns 2 because the host checkout has no mandatory write restric
 - [Installation and recovery](INSTALL.md) covers backups, restore, reviewed upgrades and rollback.
 - [Design and limitations](DESIGN.md) describes who can write, what an audit establishes and what remains uncertain.
 - [Verification record](VERIFICATION.md) maps the ten required scenarios to repeatable checks.
-- [Implementation plan](IMPLEMENTATION_PLAN.md) records the work after 0.1.0 and the remaining boundaries.
+- [Implementation plan](IMPLEMENTATION_PLAN.md) records completed work and the [remaining roadmap](IMPLEMENTATION_PLAN.md#remaining-roadmap).

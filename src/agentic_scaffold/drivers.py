@@ -3,6 +3,8 @@
 DRIVER = r"""
 import asyncio
 from contextlib import redirect_stdout, redirect_stderr
+from functools import cached_property
+import importlib
 import inspect
 import io
 import json
@@ -13,8 +15,8 @@ import sys
 import unittest
 
 params = json.load(sys.stdin)
-root = "/project/"
-sys.path[:0] = ["/project", "/project/src"]
+root = str(Path.cwd()) + "/"
+sys.path[:0] = [root, root + "src"]
 seen = set()
 edges = set()
 
@@ -46,17 +48,56 @@ def json_value(value):
         return all(type(key) is str and json_value(item) for key, item in value.items())
     return False
 
+def load_module(path):
+    file = Path(root) / path
+    folder = file.parent
+    parts = [] if file.name == "__init__.py" else [file.stem]
+    while folder != Path(root) and (folder / "__init__.py").is_file():
+        parts.insert(0, folder.name)
+        folder = folder.parent
+    if folder == file.parent:
+        return runpy.run_path(str(file))
+    if not all(part.isidentifier() for part in parts):
+        raise ValueError("Expected Python package and module names")
+    sys.path.insert(0, str(folder))
+    module = importlib.import_module(".".join(parts))
+    if not module.__file__ or Path(module.__file__).resolve() != file:
+        raise ValueError("Imported module differs from the requested project file")
+    return vars(module)
+
+def read_property(instance, name):
+    return getattr(instance, name)
+
 def call():
-    module = runpy.run_path(root + params["module"])
+    module = load_module(params["module"])
     names = params["name"].split(".")
     target = module[names[0]]
-    for item in names[1:]:
+    args, kwargs = params["args"], params["kwargs"]
+    for index, item in enumerate(names[1:], 1):
         if inspect.isclass(target):
-            target = target()
+            member = inspect.getattr_static(target, item)
+            if isinstance(member, (property, cached_property)):
+                instance = target()
+                tail = names[index + 1:]
+                if not tail:
+                    if args or kwargs:
+                        raise TypeError("A property getter does not accept arguments")
+                    # Read through the descriptor inside the exception check.
+                    target, args = read_property, [instance, item]
+                    break
+                if isinstance(member, property) and tail in (["setter"], ["deleter"]):
+                    accessor = member.fset if tail == ["setter"] else member.fdel
+                    if accessor is None:
+                        raise ValueError("Missing property accessor")
+                    target = accessor.__get__(instance, target)
+                    break
+                raise ValueError("Invalid property target")
+            if not isinstance(member, (staticmethod, classmethod, type)):
+                target = target()
         target = getattr(target, item)
-    inspect.signature(target).bind(*params["args"], **params["kwargs"])
+    inspect.signature(target).bind(*args, **kwargs)
     try:
-        result = target(*params["args"], **params["kwargs"])
+        result = target(*args, **kwargs)
         if inspect.isawaitable(result):
             result = asyncio.run(result)
     except Exception as exc:
@@ -85,9 +126,30 @@ def tests():
             super().addSuccess(test)
             self.passed.append(test.id())
 
-    suite = unittest.defaultTestLoader.discover(root + params["directory"], pattern="test_*.py")
+    directory = Path(root) / params["directory"]
+    missing = {file for file in directory.rglob("test_*.py") if file.is_file()}
+    loader = unittest.TestLoader()
+    suite = loader.discover(str(directory), pattern="test_*.py")
+    if loader.errors:
+        raise ValueError("\n".join(loader.errors))
+    pending = [suite]
+    while pending:
+        case = pending.pop()
+        if isinstance(case, unittest.TestSuite):
+            pending.extend(case)
+        else:
+            file = getattr(sys.modules.get(type(case).__module__), "__file__", None)
+            if file:
+                missing.discard(Path(file).resolve())
+    if missing:
+        raise ValueError("No test cases discovered in " + ", ".join(
+            sorted(str(file.relative_to(directory)) for file in missing)
+        ) + ". Check nested __init__.py files and test definitions.")
+    expected = suite.countTestCases()
     report = Result()
     suite.run(report)
+    if not expected or report.testsRun != expected:
+        raise ValueError("Incomplete unittest run")
     return {"passed": sorted(report.passed), "total": report.testsRun,
             "skipped": [test.id() for test, _ in report.skipped],
             "unexpected_success": [test.id() for test in report.unexpectedSuccesses],

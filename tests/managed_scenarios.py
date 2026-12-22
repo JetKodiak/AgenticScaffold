@@ -108,12 +108,12 @@ class Installed(unittest.TestCase):
 
     def command(self, verb, *args):
         args = [str(TOOL), "managed", verb, *map(str, args), "--json"]
-        if verb not in {"status", "audit", "backup", "show"}:
+        if verb not in {"status", "audit", "backup", "show", "fingerprints"}:
             args += ["--runtime", str(RUNTIME)]
         return args
 
     def invoke(self, verb, *args, code=0, vault=None, match=None):
-        if verb != "doctor":
+        if verb not in {"doctor", "fingerprints"}:
             args = [vault or self.vault, *args]
         result = subprocess.run(
             self.command(verb, *args),
@@ -300,9 +300,9 @@ with open_project(sys.argv[2]) as writer:
         policy = HERE / "examples/starter/policy.json"
         first = self.invoke("init", "--source", original, "--policy", policy)
         self.assertEqual(first["inventory"], {})
-        self.assertEqual(len(first["observation"]["functions"]), 10)
+        self.assertEqual(len(first["observation"]["functions"]), 11)
         self.assertTrue(all(item["purpose"] is None for item in first["observation"]["tree"].values()))
-        self.assertEqual(len(first["observation"]["issues"]), 10)
+        self.assertEqual(len(first["observation"]["issues"]), 11)
         again = self.invoke("init", "--source", original, "--policy", policy)
         self.assertFalse(again["created"])
         self.assertEqual(first["project"], again["project"])
@@ -318,7 +318,7 @@ with open_project(sys.argv[2]) as writer:
         status = self.invoke("audit")
         self.assertFalse(status["issues"])
         self.assertTrue(status["checks_current"])
-        self.assertEqual(len(status["functions"]), 10)
+        self.assertEqual(len(status["functions"]), 11)
         self.assertEqual(self.invoke("run", "adopter")["action"], "report")
         new = self.invoke(
             "init", "--source", original, "--policy", policy, vault=self.home / "independent"
@@ -339,7 +339,7 @@ with open_project(sys.argv[2]) as writer:
             "--base",
             "1",
             "--generation",
-            "10",
+            "11",
             "--reason",
             "Explain the installed manager.",
             "--policy",
@@ -482,6 +482,96 @@ with open_project(sys.argv[2]) as writer:
         self.assertTrue(result["checks_current"])
         self.assertEqual(snapshot(root), changed)
         self.assertEqual((target / "exports" / str(restored) / "note.txt").read_bytes(), first[0])
+
+    def test_package_decorators_require_coverage_and_behavior(self):
+        path = "src/ratings/service.py"
+        source = """from . import BASE
+from functools import cached_property, lru_cache
+from types import SimpleNamespace
+
+class Ratings:
+    @property
+    def value(self):
+        return self.scale(BASE)
+
+    @staticmethod
+    @lru_cache(maxsize=2)
+    def scale(value):
+        return value * 2
+
+    @classmethod
+    async def label(cls):
+        return cls.__name__
+
+class Bot:
+    def command(self, name):
+        def register(callback):
+            return SimpleNamespace(callback=callback)
+        return register
+
+bot = Bot()
+
+@bot.command(name="ping")
+async def ping(value):
+    return value + BASE
+"""
+        def spec(name, signature, decorators, purpose, example):
+            return {
+                "name": name, "path": path, "signature": signature,
+                "decorators": decorators, "purpose": purpose, "behavior": purpose,
+                "inputs": "Use the declared arguments. Numeric inputs are integers.",
+                "outputs": "Return the result described in the example.", "effects": "No writes.",
+                "errors": "No special handling.", "examples": [example],
+                "origin": None, "dependencies": [], "retired": False,
+            }
+        contracts = {
+            "rating": spec("Ratings.value", "(self)", ["property"], "Double the base.", "3 gives 6."),
+            "scale": spec("Ratings.scale", "(value)", ["staticmethod", "lru_cache(maxsize=2)"],
+                          "Double the argument.", "5 gives 10."),
+            "label": spec("Ratings.label", "async (cls)", ["classmethod"],
+                          "Return the class name.", "Ratings gives Ratings."),
+            "command": spec("Bot.command", "(self, name)", [],
+                            "Create an offline registrar.", "ping creates a registrar."),
+            "register": spec("Bot.command.register", "(callback)", [],
+                             "Expose the callback.", "ping.callback accepts one integer."),
+            "ping": spec("ping", "async (value)", ["bot.command(name='ping')"],
+                         "Add the base to the argument.", "4 gives 7."),
+        }
+        cases = {}
+        for name, args, expected, covers in (
+            ("Ratings.value", [], 6, ["rating", "scale"]),
+            ("Ratings.scale", [5], 10, ["scale"]),
+            ("Ratings.label", [], "Ratings", ["label"]),
+            ("ping.callback", [4], 7, ["command", "register", "ping"]),
+        ):
+            cases[name] = {"kind": "call", "module": path, "name": name, "args": args,
+                           "kwargs": {}, "expect": {"return": expected}, "covers": covers}
+        scope = ["src", "src/ratings", "src/ratings/__init__.py", path]
+        self.issue(self.config("RATINGS", scope, cases, contracts), first=True)
+        self.assertEqual(self.invoke("fingerprints", self.input(contracts), vault=None)
+                         ["contracts"], {fid: fingerprint(s) for fid, s in contracts.items()})
+        self.design(contracts)
+
+        def propose(code):
+            return self.propose(
+                operation("mkdir", "src"), operation("mkdir", "src/ratings"),
+                operation("create", "src/ratings/__init__.py", "BASE = 3\n"),
+                operation("create", path, code),
+            )
+        changed = propose(source.replace("@property", "@cached_property"))
+        problem = self.invoke("check", changed, code=1)["result"]
+        self.assertIn("decorator mismatch", str(problem))
+        self.invoke("accept", changed, code=1, match="tracking")
+        incorrect = propose(source.replace("value * 2", "value * 3"))
+        problem = self.invoke("check", incorrect, code=1)["result"]
+        self.assertEqual(problem["Ratings.value"]["status"], "failed")
+        self.invoke("accept", incorrect, code=1, match="Failed")
+        accepted = propose(source)
+        results = self.complete(accepted)
+        self.assertEqual(results["Ratings.value"]["observed"]["return"], 6)
+        self.assertIn(["rating", "scale"], results["Ratings.value"]["observed_calls"])
+        self.assertIn("ping", results["ping.callback"]["observed_functions"])
+        self.assertTrue(self.invoke("audit")["checks_current"])
 
     def test_function_lifecycle_protected_behavior_and_contract_invalidation(self):
         path = "calc.py"

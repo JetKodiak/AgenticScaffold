@@ -27,7 +27,8 @@
     "preflight.cli": "24152c991fe3f3b03c69e10b4e1b1b8b89f3f9f55011671faa2a41fdb2d946c2",
     "check.layout": "6a1c602dc655829f2dd56b2dce01d56770aa91cb8d3e02a74ab827956e1fe689",
     "check.docs": "cb08b817d08a0ef5c65631029321fa28eb72e50f14796b6710f3a1f3627ee458",
-    "check.cli": "e4f36ac61c9ffe9232c0b928b2a91e0750e79ba4b67a587a495ba0c9f4e5f26c",
+    "check.discovery": "be21573a176727ff2b832cb07146029235f4c6a1449646de97195b3114476cb3",
+    "check.cli": "3c3a938b991919b6ab398af45bdc57ee22603a2ec0b0ae87416db535fd355815",
     "tests.run_example": "9c26f4db7b14e1d7136aee42f4ab5c60aa71a1f83d2ea742bf24a6db64b40132",
     "tests.test_already_satisfied": "04e8cf62241eba74370a2d8b81c3af51d38088686fb17e736a87c58eba8635f9",
     "tests.test_partial_and_missing": "3ead9449935e9186caea140ea5f3bf1434cd48f1099b2958eb678e78c373ace0",
@@ -41,6 +42,7 @@
       "covers": [
         "check.layout",
         "check.docs",
+        "check.discovery",
         "check.cli"
       ]
     },
@@ -142,7 +144,7 @@
     "unchanged scripts/check.py": {
       "kind": "file",
       "path": "scripts/check.py",
-      "expect": "4bf037705d99c911ce9bbd1aaf99731e7f9b59a8407e5b7050919f5cc1345250"
+      "expect": "e5e06ffd17ef7476370765bd06959babc0dd828716c9891a6b5b01ed60a54f4d"
     },
     "unchanged .github/workflows/check.yml": {
       "kind": "file",

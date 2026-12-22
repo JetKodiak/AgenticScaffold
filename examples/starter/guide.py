@@ -6,35 +6,22 @@ from pathlib import Path
 import sys
 
 view = json.load(sys.stdin)
-before = b"""The companion manager 0.1.0 can inspect real projects. Its controlled writer runs only in disposable demonstrations. With the executable on your path, run these commands from the root.
-
-```sh
-agentic-scaffold doctor
-agentic-scaffold init
-agentic-scaffold audit
-agentic-scaffold resume --json
-```
-
-In this version `doctor` exits with code 2 because mandatory control is unavailable. The first `init` records an external inventory. Later runs report differences against that original inventory. The report can contain private paths and source signatures. Keep it out of Git.
+before = b"""For this 0.1.1 starter, use the [manager 0.2.1 branch](https://github.com/JetKodiak/AgenticScaffold/tree/manager) and follow the [installation guide](https://github.com/JetKodiak/AgenticScaffold/blob/manager/INSTALL.md). Clone it into a separate directory. The owner can inspect a checkout on macOS or Linux. Isolated workers require an Apple silicon Mac. Only programs the manager launches in those workers have the tested restrictions.
 
 """
-after = b"""The companion manager 0.2.0 can inspect this 0.1.0 starter. These commands use the owner's local copy of the manager.
+after = b"""For this 0.1.1 starter, use the [manager 0.2.1 branch](https://github.com/JetKodiak/AgenticScaffold/tree/manager) and follow the [installation guide](https://github.com/JetKodiak/AgenticScaffold/blob/manager/INSTALL.md). Clone it into a separate directory. The owner can inspect a checkout on macOS or Linux. Isolated workers require an Apple silicon Mac. Only programs the manager launches in those workers have the tested restrictions.
+
+### Check the installed manager
+
+Run these commands from the starter root after installing the manager and its worker in the neighboring directory.
 
 ```sh
-manager=../AgenticScaffoldManager
-"$manager/bin/agentic-scaffold" doctor
-"$manager/bin/agentic-scaffold" init
-"$manager/bin/agentic-scaffold" audit
-"$manager/bin/agentic-scaffold" resume --json
+tool=../AgenticScaffoldManager/bin/agentic-scaffold
+"$tool" --version
+"$tool" managed doctor
 ```
 
-In host mode, `doctor` exits with code 2. The first `init` saves an external inventory. Later runs report differences against it. Keep the report private because it can include paths and source signatures.
-
-### Use an isolated project
-
-On an Apple silicon Mac, the owner can run `"$manager/bin/agentic-scaffold" managed doctor` to test the separate Linux workers. The manager's owner guide explains how to import a copy into a new private directory. The starter example includes an assignment with no edit permissions. It checks all four ordinary tests and the summaries from the example command before the verifier can accept the import.
-
-Only programs launched in those workers have the tested restrictions. Keep host tools, project history and the owner's commands outside the workers. A check in the private copy leaves this checkout unchanged.
+Expect 0.2.1 and two sets of passing checks. Stop before assigning work if the worker is unavailable. The separate host command `doctor` exits with code 2 because host checkouts allow inspection only.
 
 """
 current = Path("README.md").read_bytes()

@@ -133,7 +133,12 @@ def replacement(log, record, case):
 
 
 def _locations(record):
-    return {(fn["path"], fn["name"], fn["line"]): fn["fid"] for fn in record["functions"]}
+    result = {}
+    for fn in record["functions"]:
+        key = (fn["path"], fn.get("runtime_name", fn["name"]), fn.get("runtime_line", fn["line"]))
+        require(key not in result, "Ambiguous runtime definition in the registry")
+        result[key] = fn["fid"]
+    return result
 
 
 def _trace(answer, record):

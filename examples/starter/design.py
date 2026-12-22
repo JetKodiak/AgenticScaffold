@@ -64,6 +64,21 @@ specifications = {
         "origin": None,
         "retired": False,
     },
+    "check.discovery": {
+        "path": "scripts/check.py",
+        "name": "discover_tests",
+        "signature": "(directory: Path) -> unittest.TestSuite",
+        "purpose": "Reject incomplete unittest discovery before running the suite.",
+        "inputs": "The resolved path to the configured tests directory.",
+        "outputs": "Return a suite with cases defined in every test_*.py file.",
+        "errors": "Raise on an undiscovered file, a test link or an import error.",
+        "effects": "List files and import test modules for discovery.",
+        "behavior": "Compare files on disk with the defining modules of discovered cases.",
+        "examples": ["A nested test without a package marker must not silently disappear."],
+        "dependencies": ["Path.iterdir", "unittest.TestLoader", "sys.modules"],
+        "origin": None,
+        "retired": False,
+    },
     "check.cli": {
         "path": "scripts/check.py",
         "name": "main",
@@ -73,9 +88,9 @@ specifications = {
         "outputs": "Return 0 only after a complete passing run, otherwise return 1 for test failures.",
         "errors": "Layout, link and compilation errors propagate to the command handler.",
         "effects": "Read project files, add the source directory to the import path and run tests.",
-        "behavior": "Validate layout and links before compiling sources. Require a nonempty suite with no skips or expected failures.",
+        "behavior": "Validate layout and links before compiling sources. Require every discovered case to run and pass in a nonempty suite.",
         "examples": ["Four passing starter tests return 0."],
-        "dependencies": ["layout", "check_docs", "unittest"],
+        "dependencies": ["layout", "check_docs", "discover_tests", "unittest"],
         "origin": None,
         "retired": False,
     },
@@ -172,4 +187,4 @@ if entries:
         )
     )
 else:
-    print(json.dumps({"action": "report", "purpose": "The ten starter contracts are current."}))
+    print(json.dumps({"action": "report", "purpose": "The starter contracts are current."}))

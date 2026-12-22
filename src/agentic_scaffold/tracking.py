@@ -15,9 +15,33 @@ CONTRACT_FIELDS = (
     "examples dependencies origin retired"
 )
 
+# These names describe syntax, not the identity of a runtime object. Independent
+# cases must still enter the registered body and produce the expected outcome.
+METHODS = {"property", "classmethod", "staticmethod", "cached_property", "functools.cached_property"}
+DIRECT = {
+    "cache", "functools.cache", "final", "typing.final", "override", "typing.override",
+    "abstractmethod", "abc.abstractmethod", "bot.event", "client.event",
+}
+FACTORIES = {
+    "lru_cache", "functools.lru_cache", "bot.command", "bot.hybrid_command", "bot.listen",
+    "commands.command", "commands.hybrid_command", "commands.Cog.listener",
+    "app_commands.command", "bot.tree.command", "discord.app_commands.command",
+    "discord.ext.commands.command",
+}
+
+
+def validate_fields(spec):
+    if isinstance(spec, dict) and "decorators" in spec:
+        exact(spec, CONTRACT_FIELDS + " decorators")
+        require(isinstance(spec["decorators"], list), "Expected a list of decorator expressions")
+        for expression in spec["decorators"]:
+            text(expression, "decorator")
+    else:
+        exact(spec, CONTRACT_FIELDS)
+
 
 def validate_spec(spec, assignment, contracts):
-    exact(spec, CONTRACT_FIELDS)
+    validate_fields(spec)
     require(
         path(spec["path"]) in assignment.editable + assignment.designable
         and spec["path"].endswith(".py"),
@@ -38,6 +62,22 @@ def validate_spec(spec, assignment, contracts):
     )
 
 
+def supported_decorator(node, method):
+    if isinstance(node, ast.Call):
+        if ast.unparse(node.func) not in FACTORIES or any(k.arg is None for k in node.keywords):
+            return False
+        try:
+            for argument in [*node.args, *(k.value for k in node.keywords)]:
+                ast.literal_eval(argument)
+        except (TypeError, ValueError, SyntaxError):
+            return False
+        return True
+    name = ast.unparse(node)
+    return name in DIRECT or name in {"lru_cache", "functools.lru_cache"} or (
+        method and name in METHODS
+    )
+
+
 class Definitions(ast.NodeVisitor):
     def __init__(self):
         self.scope = []
@@ -45,22 +85,38 @@ class Definitions(ast.NodeVisitor):
         self.definitions = []
         self.issues = []
         self.imports = []
+        self.classes = []
 
     def visit_ClassDef(self, node):
         self.scope.append(node.name)
+        self.classes.append((len(self.scope), set()))
         self.generic_visit(node)
+        self.classes.pop()
         self.scope.pop()
 
     def visit_FunctionDef(self, node):
         previous = self.function
+        method = bool(self.classes and len(self.scope) == self.classes[-1][0])
         self.scope.append(node.name)
         name = ".".join(self.scope)
+        runtime_name = name
+        decorators = [ast.unparse(d) for d in node.decorator_list]
+        for decorator, expression in zip(node.decorator_list, decorators):
+            if method and expression in (f"{node.name}.setter", f"{node.name}.deleter"):
+                if node.name in self.classes[-1][1] and decorator is node.decorator_list[0]:
+                    name += "." + expression.split(".")[-1]
+                    continue
+            elif supported_decorator(decorator, method):
+                if expression == "property" and decorator is node.decorator_list[0]:
+                    self.classes[-1][1].add(node.name)
+                continue
+            self.issues.append(f"{name}: decorator @{expression} requires review")
         prefix = "async " if isinstance(node, ast.AsyncFunctionDef) else ""
         signature = f"{prefix}({ast.unparse(node.args)})"
         if node.returns is not None:
             signature += f" -> {ast.unparse(node.returns)}"
-        if getattr(node, "type_params", ()) or node.decorator_list:
-            self.issues.append(f"{name}: decorators or generics require review")
+        if getattr(node, "type_params", ()):
+            self.issues.append(f"{name}: generics require review")
         self.function = {
             "name": name,
             "signature": signature,
@@ -69,6 +125,12 @@ class Definitions(ast.NodeVisitor):
             "implementation": digest(ast.dump(node, include_attributes=False).encode()),
             "calls": [],
         }
+        if decorators:
+            self.function.update(
+                decorators=decorators,
+                runtime_line=node.decorator_list[0].lineno,
+                runtime_name=runtime_name,
+            )
         self.definitions.append(self.function)
         self.generic_visit(node)
         self.scope.pop()
@@ -212,6 +274,9 @@ def inspect_tree(tree, read, contracts):
                 matched.add(fid)
                 if item["signature"] != row["spec"]["signature"]:
                     issues.append(f"{label}: signature mismatch")
+                pinned = row["spec"].get("decorators")
+                if pinned is not None and item.get("decorators", []) != pinned:
+                    issues.append(f"{label}: decorator mismatch")
                 if entry["actor"] == row["designer"]:
                     issues.append(f"{label}: author also designed the contract")
             functions.append(item)

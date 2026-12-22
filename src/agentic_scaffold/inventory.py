@@ -56,7 +56,7 @@ def configuration(data):
     issues = []
     if config["format"] != 1 or config["language"] != "python":
         issues.append("Unsupported configuration format or language")
-    if config["manager_version"] not in {"0.1.0", __version__}:
+    if config["manager_version"] not in {"0.1.0", "0.2.0", __version__}:
         issues.append(
             f"Project specifies manager {config['manager_version']}. Installed {__version__}."
         )

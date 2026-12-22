@@ -1,4 +1,6 @@
-# Remaining implementation plan
+# Implementation plan and remaining work
+
+The [0.2.1 reliability work](#reliability-work) follows the original implementation below. The [remaining roadmap](#remaining-roadmap) describes future work. See the [verification record](VERIFICATION.md) for the scope of the tests.
 
 December 22, 2026. Starting point is the local AgenticScaffold 0.1.0 template and its separately installed manager. The December 7 Project Manager Requirements Guide supplies the ten required scenarios. The December 22 implementation plan sets their order and keeps the writer outside the template.
 
@@ -30,7 +32,7 @@ Defer additional code languages, hosted orchestration, a graphical dashboard and
 
 ## Implementation handoff
 
-The local 0.2.0 build implements these five stages for owner-enrolled Python programs. [The verification record](VERIFICATION.md) lists the tests, exact release fingerprints and limits. [The owner guide](README.md) gives the first run. The [policy reference](MANAGED.md) explains how to issue follow-up assignments.
+The 0.2.0 build implemented these five stages for owner-enrolled Python programs. The [original verification record](https://github.com/JetKodiak/AgenticScaffold/blob/bcebb515414d2c77398ae110b277f55f9a1f03b7/VERIFICATION.md) lists its tests and limits. The [owner guide](README.md) gives the first run. The [policy reference](MANAGED.md) explains how to issue follow-up assignments.
 
 | Stage | Evidence in this release |
 | --- | --- |
@@ -41,3 +43,45 @@ The local 0.2.0 build implements these five stages for owner-enrolled Python pro
 | 5 | The release suite exercised two different projects and a customized starter. The earlier manager could reopen its host registry after the upgrade rehearsal. |
 
 For another real project, the owner still needs to select the programs and define the private cases that express that project's requirements. The sample cases are specific to the starter and the server preference. Keep any future model integration outside the owner account's unrestricted tools. Test its identity binding and denial paths in disposable projects before assigning it work.
+
+## Reliability work
+
+The starter and manager remain on separate branches in [one public repository](https://github.com/JetKodiak/AgenticScaffold). The starter is 0.1.1 and the manager is 0.2.1. The original revisions remain available through the [compatibility table](INSTALL.md#version-compatibility).
+
+| Review item | How to check it |
+| --- | --- |
+| Template creation | Check the repository's `is_template` setting on GitHub. Use only the default branch for a new project. This setting is separate from the source files. |
+| Incomplete discovery | [Starter regression tests](tests/test_template.py) add an undiscovered failure and then restore the package markers. [Guest tests](tests/test_drivers.py) exercise the manager's own discovery check. |
+| Installation and version guidance | Follow the [fresh clone instructions](README.md#install-from-a-fresh-clone) without a prior installation. Verify that both starter policies match the four reviewed files. |
+| Automated manager tests | The [workflow](.github/workflows/manager.yml) checks the manager with the companion starter on Linux and macOS. Run the separate VM suite on Apple silicon. |
+| Decorators and packages | [The installed scenarios](tests/managed_scenarios.py) test a changed decorator, a wrong result and a corrected package with relative imports. The command example uses an offline callback. |
+
+## Remaining roadmap
+
+These items are proposals. The current workers run enrolled Python programs. An unrestricted Codex or Claude Code session on the host can still edit host files.
+
+### 6. Connect one coding agent
+
+Start with a disposable copy of the greetings project. Choose a client that can work from a bounded file view and return a structured proposal. Keep the provider credentials and network connection outside the guest. Decide which files and observations may leave the machine before using a remote service. Keep owner policies, verifier answers, Git administration and the private journal out of the agent's input.
+
+Bind each model response to its originating assignment, role, base and contract generation. Route edits through the existing writer. Record the client and model version, the proposed operations and the decision in private evidence. Test an already satisfied assignment, an allowed change, a refused path, an interrupted response and a response that arrives after a new assignment. A lost connection must leave the accepted revision unchanged.
+
+### 7. Rehearse a complete project with independent agents
+
+Give the designer, implementer and verifier separate enrolled identities and sessions. Each starts with only its own handoff. Have the designer specify a per-server preference, the implementer submit a candidate and the verifier check it against private expected outcomes. Require owner review before acceptance.
+
+Include a candidate that reports success without saving. Confirm rejection, hand the failing revision to a fresh session and have it propose a correction. Compare accepted bytes, exported files and Git history after an interruption and restore. Record who controlled each identity and whether any conversation or tool access crossed roles.
+
+### 8. Extend isolation to Linux and Windows
+
+Portable owner tests on Linux do not establish worker isolation. Evaluate a separate worker backend for each host, including how it restricts file access, network access and credentials. Check path spelling, case handling, links, process termination and atomic publication on that host. Retain inspection-only behavior when a required control is unavailable.
+
+Run the access probes and the full set of acceptance, recovery and handoff scenarios on real hosts. Publish separate results per operating system and identify the exact configuration tested before enabling managed writes.
+
+### 9. Track another programming language
+
+Choose the first language against a real project. Define how its parser records qualified names, signatures, package imports, generated definitions and source locations. Match runtime evidence to those definitions. Exercise moves, renames, extraction, retirement, stale contracts, missing test files and misleading test results. Keep unsupported constructs visible and block acceptance when required evidence is missing.
+
+### Repository organization
+
+Keep the manager on the `manager` branch. If independent releases later justify a separate repository, plan how to preserve history, pin compatible starter revisions and update links and CI before moving it. No repository move is part of this release.
