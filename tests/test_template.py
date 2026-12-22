@@ -11,6 +11,12 @@ import tempfile
 import tomllib
 import unittest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from agentic_scaffold import __version__
+from agentic_scaffold.inventory import scan
+from agentic_scaffold.model import fingerprint as contract_digest
+from agentic_scaffold.verification import validate_cases
+
 
 TEMPLATE = Path(
     os.environ.get("AGENTIC_TEMPLATE", Path(__file__).resolve().parents[2] / "AgenticScaffold")
@@ -99,6 +105,42 @@ class TemplateRelease(unittest.TestCase):
         (self.root / "docs/tasks").rename(self.root / "docs/removed")
         self.assertIn("tasks", self.shell("python3 -I -B scripts/check.py", 1))
 
+    def test_document_destinations_and_titles(self):
+        doc = self.root / "docs" / "links.md"
+        (doc.parent / "real page.md").write_text("# Welcome\n")
+        doc.write_text(
+            '[a](<real page.md> "title") [b](real%20page.md#section) '
+            "[c](requirements.md 'single') [d](architecture.md (description)) "
+            "[e](#local) [f](https://example.org/path?q=2) [g](<real page.md>)"
+        )
+        self.shell("python3 -I -B scripts/check.py")
+        for target in ('gone.md "title"', "gone.md 'title'", "gone.md (title)", "<missing page.md>",
+                       '<missing page.md> "title"', "gone.md#place", "gone%20page.md",
+                       "<../../outside file.md>"):
+            with self.subTest(target=target):
+                doc.write_text(f"[missing]({target})")
+                self.assertIn("Broken local link", self.shell("python3 -I -B scripts/check.py", 1))
+
+    def test_symlinked_tests_root_or_ancestor_is_refused_before_import(self):
+        tests = self.root / "tests"
+        destination = self.root / "actual"
+        tests.rename(destination)
+        (destination / "test_guard.py").write_text(
+            "from pathlib import Path\nPath('unexpected').touch()\n"
+            "import unittest\nclass T(unittest.TestCase):\n    def test_ok(self): pass\n"
+        )
+        tests.symlink_to("actual", target_is_directory=True)
+        self.assertIn("symbolic link", self.shell("python3 -I -B scripts/check.py", 1))
+        self.assertFalse((self.root / "unexpected").exists())
+        tests.unlink()
+        (self.root / "checks").mkdir()
+        destination.rename(self.root / "checks" / "nested")
+        tests.symlink_to("checks", target_is_directory=True)
+        config = self.root / "scaffold.toml"
+        config.write_text(config.read_text().replace('tests = "tests"', 'tests = "tests/nested"'))
+        self.assertIn("symbolic link", self.shell("python3 -I -B scripts/check.py", 1))
+        self.assertFalse((self.root / "unexpected").exists())
+
     def test_nested_test_cannot_disappear(self):
         folder = self.root / "tests" / "features" / "notifications"
         folder.mkdir(parents=True)
@@ -140,6 +182,39 @@ class TemplateRelease(unittest.TestCase):
         self.assertIn("filtered/test_hidden.py", self.shell("python3 -I -B scripts/check.py", 1))
 
     def test_published_template_matches_import_policies(self):
+        config = tomllib.loads((self.root / "scaffold.toml").read_text())
+        self.assertEqual(config["origin_version"], config["template_version"])
+        self.assertEqual(config["template_version"], "0.1.2")
+        self.assertEqual(config["manager_version"], __version__)
+        self.assert_policy_files()
+
+    def test_comment_in_reviewed_runner_requires_policy_change(self):
+        with (self.root / "scripts" / "check.py").open("a") as file:
+            file.write("\n# Only a comment\n")
+        self.shell("python3 -I -B scripts/check.py")
+        with self.assertRaisesRegex(AssertionError, "does not match scripts/check.py"):
+            self.assert_policy_files()
+
+    def test_designer_contracts_match_both_policies_and_actual_definitions(self):
+        examples = Path(__file__).resolve().parents[1] / "examples" / "starter"
+        design = json.loads(subprocess.check_output(
+            [sys.executable, "-I", "-B", examples / "design.py"],
+            cwd=self.home, input=b'{"contracts":{}}', timeout=10,
+        ))
+        specs = {row["fid"]: row["spec"] for row in design["entries"]}
+        report = scan(self.root)
+        self.assertEqual(report["issues"], [])
+        self.assertEqual(
+            sorted((s["path"], s["name"], s["signature"]) for s in specs.values()),
+            sorted((f["path"], f["name"], f["signature"]) for f in report["functions"]),
+        )
+        expected = {fid: contract_digest(spec) for fid, spec in specs.items()}
+        for name in ("policy.json", "guide-policy.json"):
+            policy = json.loads((examples / name).read_bytes())
+            validate_cases(policy["contracts"], policy["cases"])
+            self.assertEqual(policy["contracts"], expected, name)
+
+    def assert_policy_files(self):
         examples = Path(__file__).resolve().parents[1] / "examples" / "starter"
         for policy in ("policy.json", "guide-policy.json"):
             cases = json.loads((examples / policy).read_bytes())["cases"]

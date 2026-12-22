@@ -7,6 +7,7 @@ import uuid
 
 from . import __version__
 from .inventory import scan
+from .local_model import validate_binding
 from .model import Task, alias, digest, exact, fingerprint, path, require, text
 from .ordinary import _read_file
 from .tracking import inspect_tree
@@ -159,9 +160,12 @@ def prepare(policy_file, runtime, vault, *, journal=None, source=None, observati
     bindings, objects = {}, {}
     for name, worker in sorted(workers.items()):
         text(name, "worker")
-        exact(worker, "program role")
+        has_agent = isinstance(worker, dict) and "agent" in worker
+        exact(worker, "program role agent" if has_agent else "program role")
         role = text(worker["role"], "role")
         require(role in names, "Unknown worker role")
+        if has_agent:
+            validate_binding(worker["agent"], role, config["editable"], config["operations"])
         names[role].append(name)
         program = file.parent / path(worker["program"])
         disjoint(program, vault)
@@ -181,10 +185,13 @@ def prepare(policy_file, runtime, vault, *, journal=None, source=None, observati
                 (binding["role"], binding["digest"]) == (role, key),
                 "An enrolled worker cannot change role or code",
             )
+            require(binding.get("agent") == worker.get("agent"), "Enrolled model binding changed")
         else:
             uid += 1
             require(uid < 60000, "Worker identity limit reached")
             binding = {"role": role, "digest": key, "uid": uid}
+            if has_agent:
+                binding["agent"] = worker["agent"]
         objects[key] = data
         bindings[name] = binding
     require(

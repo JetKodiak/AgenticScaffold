@@ -485,14 +485,15 @@ with open_project(sys.argv[2]) as writer:
 
     def test_package_decorators_require_coverage_and_behavior(self):
         path = "src/ratings/service.py"
-        source = """from . import BASE
+        settings = "src/ratings/settings.py"
+        source = """from .settings import RATE
 from functools import cached_property, lru_cache
 from types import SimpleNamespace
 
 class Ratings:
     @property
     def value(self):
-        return self.scale(BASE)
+        return self.scale(RATE // 2)
 
     @staticmethod
     @lru_cache(maxsize=2)
@@ -513,7 +514,7 @@ bot = Bot()
 
 @bot.command(name="ping")
 async def ping(value):
-    return value + BASE
+    return value + RATE // 2
 """
         def spec(name, signature, decorators, purpose, example):
             return {
@@ -546,18 +547,32 @@ async def ping(value):
         ):
             cases[name] = {"kind": "call", "module": path, "name": name, "args": args,
                            "kwargs": {}, "expect": {"return": expected}, "covers": covers}
-        scope = ["src", "src/ratings", "src/ratings/__init__.py", path]
+        cases["rate"] = {"kind": "module", "module": settings, "name": "RATE", "expect": 6}
+        scope = ["src", "src/ratings", "src/ratings/__init__.py", settings, path]
         self.issue(self.config("RATINGS", scope, cases, contracts), first=True)
         self.assertEqual(self.invoke("fingerprints", self.input(contracts), vault=None)
                          ["contracts"], {fid: fingerprint(s) for fid, s in contracts.items()})
         self.design(contracts)
 
-        def propose(code):
+        def propose(code, data="from . import BASE\nRATE = 2 * BASE\n"):
             return self.propose(
                 operation("mkdir", "src"), operation("mkdir", "src/ratings"),
                 operation("create", "src/ratings/__init__.py", "BASE = 3\n"),
+                operation("create", settings, data),
                 operation("create", path, code),
             )
+        # 7 // 2 still gives the service the expected inputs. Only the independent
+        # module check can detect this error.
+        wrong_data = propose(source, "from . import BASE\nRATE = 2 * BASE + 1\n")
+        problem = self.invoke("check", wrong_data, code=1)["result"]
+        self.assertEqual(problem["Ratings.value"]["status"], "passed")
+        self.assertEqual(problem["rate"]["observed"], 7)
+        self.assertEqual(problem["rate"]["status"], "failed")
+        self.invoke("accept", wrong_data, code=1, match="Failed")
+        broken = propose(source, "from .missing import RATE\n")
+        problem = self.invoke("check", broken, code=1)["result"]
+        self.assertIn("ModuleNotFoundError", problem["rate"]["detail"])
+        self.invoke("accept", broken, code=1, match="Failed")
         changed = propose(source.replace("@property", "@cached_property"))
         problem = self.invoke("check", changed, code=1)["result"]
         self.assertIn("decorator mismatch", str(problem))
@@ -569,6 +584,7 @@ async def ping(value):
         accepted = propose(source)
         results = self.complete(accepted)
         self.assertEqual(results["Ratings.value"]["observed"]["return"], 6)
+        self.assertEqual(results["rate"]["observed"], 6)
         self.assertIn(["rating", "scale"], results["Ratings.value"]["observed_calls"])
         self.assertIn("ping", results["ping.callback"]["observed_functions"])
         self.assertTrue(self.invoke("audit")["checks_current"])

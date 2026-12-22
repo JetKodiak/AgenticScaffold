@@ -1,4 +1,4 @@
-"""Reopen an earlier manager's inspection baseline after a 0.2.1 inspection."""
+"""Reopen an earlier manager's inspection baseline after a 0.3.0 inspection."""
 
 import argparse
 import hashlib
@@ -49,7 +49,7 @@ def main():
                 raise ValueError((verb, child.returncode, child.stderr[:400]))
             return json.loads(child.stdout)
 
-        for tool, allowed in ((old, {"0.1.0", "0.2.0"}), (new, {"0.2.1"})):
+        for tool, allowed in ((old, {"0.1.0", "0.2.0", "0.2.1"}), (new, {"0.3.0"})):
             version = subprocess.check_output(
                 [tool, "--version"], cwd=root, env=environment, text=True, timeout=15
             ).strip()

@@ -6,10 +6,10 @@ from pathlib import Path
 import sys
 
 view = json.load(sys.stdin)
-before = b"""For this 0.1.1 starter, use the [manager 0.2.1 branch](https://github.com/JetKodiak/AgenticScaffold/tree/manager) and follow the [installation guide](https://github.com/JetKodiak/AgenticScaffold/blob/manager/INSTALL.md). Clone it into a separate directory. The owner can inspect a checkout on macOS or Linux. Isolated workers require an Apple silicon Mac. Only programs the manager launches in those workers have the tested restrictions.
+before = b"""For this 0.1.2 starter, use the [manager 0.3.0 branch](https://github.com/JetKodiak/AgenticScaffold/tree/manager) and follow the [installation guide](https://github.com/JetKodiak/AgenticScaffold/blob/manager/INSTALL.md). Clone it into a separate directory. The owner can inspect a checkout on macOS or Linux. Isolated workers require an Apple silicon Mac. Only programs the manager launches in those workers have the tested restrictions.
 
 """
-after = b"""For this 0.1.1 starter, use the [manager 0.2.1 branch](https://github.com/JetKodiak/AgenticScaffold/tree/manager) and follow the [installation guide](https://github.com/JetKodiak/AgenticScaffold/blob/manager/INSTALL.md). Clone it into a separate directory. The owner can inspect a checkout on macOS or Linux. Isolated workers require an Apple silicon Mac. Only programs the manager launches in those workers have the tested restrictions.
+after = b"""For this 0.1.2 starter, use the [manager 0.3.0 branch](https://github.com/JetKodiak/AgenticScaffold/tree/manager) and follow the [installation guide](https://github.com/JetKodiak/AgenticScaffold/blob/manager/INSTALL.md). Clone it into a separate directory. The owner can inspect a checkout on macOS or Linux. Isolated workers require an Apple silicon Mac. Only programs the manager launches in those workers have the tested restrictions.
 
 ### Check the installed manager
 
@@ -21,7 +21,7 @@ tool=../AgenticScaffoldManager/bin/agentic-scaffold
 "$tool" managed doctor
 ```
 
-Expect 0.2.1 and two sets of passing checks. Stop before assigning work if the worker is unavailable. The separate host command `doctor` exits with code 2 because host checkouts allow inspection only.
+Expect 0.3.0 and two sets of passing checks. Stop before assigning work if the worker is unavailable. The separate host command `doctor` exits with code 2 because host checkouts allow inspection only.
 
 """
 current = Path("README.md").read_bytes()

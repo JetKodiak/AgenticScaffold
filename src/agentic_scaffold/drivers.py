@@ -65,6 +65,16 @@ def load_module(path):
         raise ValueError("Imported module differs from the requested project file")
     return vars(module)
 
+def module_value():
+    namespace = load_module(params["module"])
+    name = params["name"]
+    if name not in namespace:
+        raise ValueError(f"Module does not define {name}")
+    value = namespace[name]
+    if not json_value(value):
+        raise ValueError(f"Module variable {name} is not JSON-compatible")
+    return value
+
 def read_property(instance, name):
     return getattr(instance, name)
 
@@ -198,7 +208,7 @@ def preference():
 sys.setprofile(observe)
 try:
     with redirect_stdout(io.StringIO()) as console:
-        result = {"call": call, "unittest": tests, "script": script, "project": project,
+        result = {"module": module_value, "call": call, "unittest": tests, "script": script, "project": project,
                   "preferences": preference}[params["kind"]]()
 finally:
     sys.setprofile(None)

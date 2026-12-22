@@ -42,6 +42,15 @@ def validate_cases(contracts, cases):
                 "Expected a change to the reviewed section",
             )
             continue
+        if kind == "module":
+            exact(case, "kind module name expect")
+            require(path(case["module"]).endswith(".py"), "Expected Python module")
+            attribute = text(case["name"], "module attribute")
+            require(
+                attribute.isidentifier() and not attribute.startswith("__"),
+                "Expected one module variable name",
+            )
+            continue
         if kind == "preferences":
             exact(case, "kind covers")
         elif kind == "project":
@@ -259,7 +268,7 @@ def _case(runtime, files, record, case):
         result = checked(
             encode(expected) == encode(observed), expected=expected, observed=observed, **trace
         )
-    missing = set(case["covers"]) - set(result["observed_functions"])
+    missing = set(case.get("covers", [])) - set(result["observed_functions"])
     if missing:
         result.update(status="failed", missing_calls=sorted(missing))
     return result
@@ -276,7 +285,7 @@ def coverage(log, record, policy):
     active = {fid: spec for fid, spec in contracts.items() if not spec["retired"]}
     required = set()
     test_dirs = set()
-    scripts = set()
+    checked_modules = set()
     checked_paths = set()
     for case in policy["cases"].values():
         if case["kind"] in {"file", "replacement"}:
@@ -298,11 +307,14 @@ def coverage(log, record, policy):
                 for fid in case["covers"]
                 if fid in active and active[fid]["path"] == "scripts/check.py"
             )
-            scripts.add("scripts/check.py")
+            checked_modules.add("scripts/check.py")
+        elif case["kind"] == "module":
+            # An imported value verifies only the named module, never a function body.
+            checked_modules.add(case["module"])
         else:
             required.update(case.get("covers", []))
         if case["kind"] == "script":
-            scripts.add(case["path"])
+            checked_modules.add(case["path"])
     missing = sorted(set(active) ^ required)
     affected = set()
     for op in record["operations"]:
@@ -321,7 +333,7 @@ def coverage(log, record, policy):
             tests.append(name)
         if (
             leaf != "__init__.py"
-            and name not in scripts
+            and name not in checked_modules
             and not any(spec["path"] == name for spec in active.values())
             and log.content(entry["hash"]).strip()
         ):

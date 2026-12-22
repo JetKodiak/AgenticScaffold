@@ -5,14 +5,15 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from agentic_scaffold.drivers import DRIVER
-from agentic_scaffold.model import Rejected
+from agentic_scaffold.model import Rejected, fingerprint
 from agentic_scaffold.tracking import observe
-from agentic_scaffold.verification import _trace
+from agentic_scaffold.verification import _case, _trace, coverage, validate_cases
 
 
 class DriverTests(unittest.TestCase):
@@ -48,6 +49,61 @@ class DriverTests(unittest.TestCase):
     def call(self, module, name, *args, error=None):
         return self.execute({"kind": "call", "module": module, "name": name,
                              "args": args, "kwargs": {}}, error)
+
+    def test_package_data_requires_an_independent_import_check(self):
+        settings = "src/ratings/settings.py"
+        service = "src/ratings/service.py"
+        self.module("src/ratings/__init__.py", "BASE = 3\n")
+        self.module(settings, "from . import BASE\nRATE = 2 * BASE\n")
+        self.module(service, "from .settings import RATE\ndef rate(): return RATE\n")
+        spec = {"path": service, "retired": False}
+        log = SimpleNamespace(contracts=lambda generation: {"rate": {"spec": spec}},
+                              content=lambda path: (self.root / path).read_bytes())
+        tree = {path: {"kind": "file", "hash": path} for path in (settings, service)}
+        record = {"tree": tree, "functions": self.functions, "generation": 1, "operations": []}
+        call = {"kind": "call", "module": service, "name": "rate", "args": [],
+                "kwargs": {}, "covers": ["rate"], "expect": {"return": 6}}
+        case = {"kind": "module", "module": settings, "name": "RATE", "expect": 6}
+        policy = {"contracts": {"rate": fingerprint(spec)}, "cases": {"service": call}}
+        self.assertEqual(coverage(log, record, policy)["missing_script_check"], [settings])
+        policy["cases"]["settings"] = case
+        validate_cases(policy["contracts"], policy["cases"])
+        self.assertEqual(coverage(log, record, policy)["status"], "passed")
+        for invalid in (dict(case, covers=["rate"]), dict(case, name="RATE.value"),
+                        dict(case, module="../hidden.py"), dict(case, module="file.txt")):
+            with self.assertRaises(Rejected):
+                validate_cases(policy["contracts"], {"bad": invalid})
+
+        def run(program, params, **options):
+            self.assertNotIn("expect", params)
+            child = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", program],
+                                   cwd=self.root, input=json.dumps(params), text=True,
+                                   capture_output=True, timeout=15)
+            return dict(returncode=child.returncode, stdout=child.stdout, stderr=child.stderr,
+                        capture={})
+
+        runtime = SimpleNamespace(run=run)
+        self.assertEqual(_case(runtime, {}, record, call)["status"], "passed")
+        self.assertEqual(_case(runtime, {}, record, case)["observed"], 6)
+        self.assertEqual(_case(runtime, {}, record, case)["status"], "passed")
+        self.module(settings, "RATE = 9\n")
+        self.assertEqual(_case(runtime, {}, record, case)["status"], "failed")
+        self.module(settings, "RATE = True\n")
+        self.assertEqual(_case(runtime, {}, record, dict(case, expect=1))["status"], "failed")
+        self.module(settings, "RATE = {'x': [1, None, True]}\n")
+        nested = dict(case, expect={"x": [1, None, True]})
+        self.assertEqual(_case(runtime, {}, record, nested)["status"], "passed")
+        self.module(settings, "RATE = {1, 2}\n")
+        with self.assertRaisesRegex(Rejected, "JSON-compatible"):
+            _case(runtime, {}, record, case)
+        self.module(settings, "from .missing import RATE\n")
+        with self.assertRaisesRegex(Rejected, "ModuleNotFoundError"):
+            _case(runtime, {}, record, case)
+        self.module(settings, "OTHER = 1\n")
+        with self.assertRaisesRegex(Rejected, "RATE"):
+            _case(runtime, {}, record, case)
+        policy["cases"].pop("service")
+        self.assertEqual(coverage(log, record, policy)["missing_behavior"], ["rate"])
 
     def test_property_access_and_exact_lines(self):
         path = "options.py"

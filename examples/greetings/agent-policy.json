@@ -1,0 +1,52 @@
+{
+  "task": "GREET-1",
+  "request": "An administrator can disable and restore a server greeting. Preserve the setting after reload and leave other servers alone. Reject invalid values and unauthorized writes. Report failed storage writes.",
+  "workers": {
+    "designer": {
+      "program": "design.py",
+      "role": "designer"
+    },
+    "builder": {
+      "program": "implement.py",
+      "role": "implementer"
+    },
+    "successor": {
+      "program": "review.py",
+      "role": "implementer"
+    },
+    "reviewer": {
+      "program": "verify.py",
+      "role": "verifier"
+    },
+    "coder": {
+      "program": "code.py",
+      "role": "implementer",
+      "agent": {
+        "model": "qwen3.5:9b",
+        "digest": "d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911",
+        "path": "greetings.py"
+      }
+    }
+  },
+  "editable": [
+    "greetings.py"
+  ],
+  "designable": [],
+  "operations": [
+    "create",
+    "edit"
+  ],
+  "contracts": {
+    "read": "9769290e9c587e72c3f906d0c11c3f59af5f9867c917888877ebbf5b9304be18",
+    "write": "dc0f5d447c2a19b4818214bf0445de56181879994c563a2aa738b7cc573202a3"
+  },
+  "cases": {
+    "preference storage": {
+      "kind": "preferences",
+      "covers": [
+        "read",
+        "write"
+      ]
+    }
+  }
+}

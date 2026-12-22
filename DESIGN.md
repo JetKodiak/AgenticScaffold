@@ -6,7 +6,11 @@ The owner runs the manager, chooses the release, reviews the assignment and enro
 
 The [launcher](worker/Host.swift) boots a new Linux VM for each program or executable test. The guest has one virtual CPU, 512 MiB of RAM, an entropy device and an output console. It has no host mounts, persistent disk, network adapter or interactive terminal. The boot image includes a private job file. The [controller](worker/controller.py) installs regular project files and directories as read-only, gives the assigned user a writable scratch directory and starts Python without supplementary groups. It limits processes, file size, CPU time and address space. It accepts one response, captures only requested scratch files and shuts down the VM.
 
-The [owner process](src/agentic_scaffold/managed.py) holds the private end of each launch. It checks the enrolled runtime hashes before launch and validates the response envelope and checksum. The worker cannot choose another program, submit results, supply the session's authority or issue an owner command. Historical views permit only a report. A fresh program receives its assignment, current state, selected differences and open findings through stdin.
+The [owner process](src/agentic_scaffold/managed.py) holds the private end of each launch. It checks the enrolled runtime hashes before launch and validates the response envelope and checksum. The worker cannot choose another program, submit results, supply the session's authority or issue an owner command. A historical `run` view permits only a report. An ordinary worker receives its assignment, current state, selected differences and open findings through stdin.
+
+For [local coding](LOCAL_AGENT.md), the owner also trusts the host's Ollama server. The client sends a single file assignment to loopback after checking the enrolled tag and digest. The guest adapter sees the proposed reply and path list only. The owner compares the returned operation with the original reply before sending it to the writer. The model has no tools. A valid reply still needs the current assignment, accepted base and contract generation. A repair creates a new proposal against that base and leaves the failed revision intact.
+
+The journal records the session, program and runtime, model tag and digest, server version, action, destination and fingerprints of the model request and response. The program does not store a separate chat transcript. Its proposals, reports and owner evidence can still contain sensitive data. A model digest identifies the build reported by a trusted server. It cannot establish who controls a session or prove the server's behavior.
 
 The owner account, manager package, macOS, virtualization framework, Linux image, guest controller and installation process are trusted. Do not give the owner command or host shell to a worker. Root access on either system, a compromised owner account, malicious runtime replacement before enrollment, collusion between nominally distinct authors and VM escapes are outside the demonstrated controls. This release does not authenticate a human or an external AI service. A process launched directly on the Mac remains outside these restrictions.
 
@@ -50,6 +54,7 @@ The original host inspection commands store observations only. They cannot preve
 | Designer batch | 500 distinct contracts |
 | Assignment | 3 to 32 workers, up to 100 named cases, 2,048 contract fingerprints |
 | Worker program and extra input | 512 KiB of code and 1 MiB of optional JSON |
+| Local coding session | One Python file, 8 KiB per source, 12 KiB encoded assignment, 1 MiB server response |
 | Complete VM request | 72 MiB after JSON encoding, including the handoff and base64 files |
 | Guest process | 12 CPU seconds, 18 wall seconds and 256 MiB address space. The launcher allows 25 seconds per boot. |
 | File recovery | Every exported revision occupies a separate full copy. The database deduplicates identical objects. |

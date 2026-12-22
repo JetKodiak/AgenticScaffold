@@ -6,6 +6,7 @@ from pathlib import Path
 import stat
 import uuid
 
+from . import coding, local_model
 from .enrollment import disjoint, external_location, observe_source, prepare, release, source_root
 from .journal import Journal
 from .model import fingerprint, require, text
@@ -232,15 +233,18 @@ def bind(package, message):
     return {**message, **{key: package[key] for key in ("base", "task", "generation")}}
 
 
-def run(writer, directory, principal, *, intent="run", revision=None, input_file=None):
+def run(writer, directory, principal, *, intent="run", revision=None, input_file=None, repair=None):
+    require(intent == "code" or repair is None, "Only code sessions can request a repair")
+    require(intent != "code" or (input_file is None and revision is None),
+            "Coding sessions use only the owner's handoff")
     extra = None
     if input_file:
         disjoint(writer.base, input_file)
         extra = parse_json(read_owned(input_file, 1024 * 1024))
     if intent == "run" and revision is not None:
         intent = "review"
-    require(intent in ("run", "check", "accept", "review"), "Unknown session purpose")
-    require(intent == "run" or revision is not None, "Assign a revision")
+    require(intent in ("run", "check", "accept", "review", "code"), "Unknown session purpose")
+    require(intent in ("run", "code") or revision is not None, "Assign a revision")
     with writer.log.transaction():
         writer._active()
         writer.task.role(principal)
@@ -248,7 +252,13 @@ def run(writer, directory, principal, *, intent="run", revision=None, input_file
         runtime = Runtime(directory, expected=writer.policy["runtime"])
         worker = writer.policy["workers"][principal]
         program = writer.log.content(worker["digest"]).decode("utf-8")
-        package, files = handoff(writer, principal, intent, revision, extra)
+        agent = worker.get("agent")
+        require((intent == "code") == (agent is not None),
+                "Use managed code only for an enrolled coding agent")
+        if agent:
+            package, job = coding.handoff(writer, principal, agent, repair)
+        else:
+            package, files = handoff(writer, principal, intent, revision, extra)
         session = uuid.uuid4().hex
         writer.log.event(
             "session launched",
@@ -261,12 +271,22 @@ def run(writer, directory, principal, *, intent="run", revision=None, input_file
             view=package["view_revision"],
             program=worker["digest"],
             runtime=runtime.identity,
-            payload=fingerprint(package),
+            payload=fingerprint([package, job] if agent else package),
         )
     # No database lock while the role worker runs. The writer compares the task,
     # base revision and generation again under its lock on receiving the reply.
     try:
-        message = runtime.message(program, package, uid=worker["uid"], files=files)
+        if agent:
+            reply, receipt = local_model.generate(agent, job)
+            writer.log.event("model response", principal, package["base"], session=session, **receipt)
+            with writer.log.transaction():
+                writer._active()
+                writer._current(package)
+            adapter = {"inventory": package["inventory"], "input": reply}
+            message = runtime.message(program, adapter, uid=worker["uid"], files={})
+            coding.confirm(message, reply, package["inventory"])
+        else:
+            message = runtime.message(program, package, uid=worker["uid"], files=files)
         request = bind(package, message)
         runtime.validate()
         require(writer.policy["release"] == release(), "Manager changed during the session")

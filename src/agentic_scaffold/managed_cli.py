@@ -52,6 +52,9 @@ def parser():
     p.add_argument("worker")
     p.add_argument("--input", type=Path, help="Optional JSON data for this worker")
     p.add_argument("--revision", type=int, help="Show this exact snapshot for a read-only review")
+    p = command("code", "Ask one enrolled local model to report or propose a file.", worker=True)
+    p.add_argument("worker")
+    p.add_argument("--repair", type=int, help="Recover one current proposal with failed checks")
     for verb, help_text in (
         ("check", "Ask the verifier to run every required check."),
         ("accept", "Ask the verifier to accept one checked candidate."),
@@ -122,6 +125,8 @@ def dispatch(args):
             )
         if verb == "run":
             return run(writer, args.runtime, args.worker, revision=args.revision, input_file=args.input)
+        if verb == "code":
+            return run(writer, args.runtime, args.worker, intent="code", repair=args.repair)
         if verb in ("check", "accept"):
             return run(writer, args.runtime, writer.task.verifier, intent=verb, revision=args.revision)
         if verb == "backup":

@@ -14,6 +14,7 @@ Use `./bin/agentic-scaffold managed` before each command below. Add `--json` for
 | `assign DIR --policy FILE --previous TASK --base N --generation G --reason TEXT` | Records a new task and replaces current permissions and cases after comparing the supplied state. |
 | `run DIR NAME [--input FILE]` | Launches the named enrolled worker with optional JSON input to request one action. |
 | `run DIR NAME --revision N` | Shows an exact historical or competing revision to the worker. It may only report findings. |
+| `code DIR NAME [--repair N]` | Starts one [local model session](LOCAL_AGENT.md) for the enrolled Python file. A repair reads a current failed proposal from the journal. |
 | `show DIR N` | Displays the proposed changes, contracts, observations and revision seal. Large or binary differences have fingerprints. |
 | `show DIR N --path NAME` | Returns the exact prior file as base64, with its ID, path and hash. |
 | `check DIR N` | Asks the enrolled verifier to request the protected checks for one current proposal. |
@@ -34,7 +35,7 @@ Keep the policy and programs together in an owner-controlled directory outside b
 | Key | Value |
 | --- | --- |
 | `task`, `request` | A fresh task ID and the requested outcome. |
-| `workers` | A mapping of identities to objects with `role` and relative `program` paths. Assign one designer, one verifier and at least one implementer. |
+| `workers` | A mapping of identities to objects with `role` and relative `program` paths. Assign one designer, one verifier and at least one implementer. A local coding implementer also has an `agent` object with `model`, `digest` and `path`. |
 | `editable` | Exact project-relative paths the implementer may change, including both ends of any move or restore. |
 | `designable` | Additional Python modules where the designer may revise specifications without granting file edit access. |
 | `operations` | An explicit list of allowed file operations. Use an empty list for adoption without edits. |
@@ -45,11 +46,13 @@ The owner and verifier should agree on outcomes before opening a candidate. Prep
 
 The manager freezes the enrolled program bytes, role and user number. Modifying the file on the Mac cannot replace the stored worker. A previously enrolled name must keep the same code and role. A program digest cannot gain a second identity. Provide a new, distinct program and identity for a replacement. A new program does not prove a different person wrote it. The owner is responsible for independent enrollment and reviewing the cases.
 
+An enrolled coding worker keeps its original model tag, model digest and assigned file across tasks. It uses `code` and a [limited handoff](LOCAL_AGENT.md#what-the-model-receives). It cannot use the general worker command or accept a separate input file.
+
 ## Write a worker
 
 Use the guest's Python standard library. The program starts in `/project`, can write in `/scratch`, and receives one JSON object on stdin. Print one JSON reply on stdout. A nonzero process exit, invalid JSON, duplicate fields, unsupported keys or an excessive response prevent a request. Do not pass secrets or privileged instructions in `--input`.
 
-The handoff includes the role and task, accepted base, contract generation, selected view, scope, file inventory, function records, designer specifications, required check names, proposal summaries, stale flags, failed step names, reports and the next action. `changes` contains a bounded diff when reviewing a revision. The program sees public requirements and case names. The expected values and private test evidence stay with the owner. Treat files, worker reports and free text as untrusted input.
+The ordinary `run` handoff includes the role and task, accepted base, contract generation, selected view, scope, file inventory, function records, designer specifications, required check names, proposal summaries, stale flags, failed step names, reports and the next action. `changes` contains a bounded diff when reviewing a revision. The program sees public requirements and case names. The expected values and private test evidence stay with the owner. Treat files, worker reports and free text as untrusted input.
 
 Every reply needs `action` and a nonempty `purpose`. The owner supplies the task, actor, role, base, contract generation and session. A worker cannot add or change those fields.
 
@@ -80,6 +83,21 @@ The [supported names](src/agentic_scaffold/tracking.py) include `functools.cache
 
 Use file paths such as `src/ratings/service.py` for `module`. With `src/ratings/__init__.py` present, the guest imports the package, checks the loaded file path and resolves relative imports. Standalone files still run by path. Package initializers run inside the guest. Any functions they define need contracts and independent coverage.
 
+For a settings file, add a separate case under `cases`. This example checks the value of `RATE` after the package has loaded.
+
+```json
+{
+  "rate setting": {
+    "kind": "module",
+    "module": "src/ratings/settings.py",
+    "name": "RATE",
+    "expect": 6
+  }
+}
+```
+
+If `__init__.py` defines `BASE = 3`, the settings file can use `from . import BASE` and `RATE = 2 * BASE`. A missing import, missing variable or wrong value fails the case even if a service function returns the right number. The manager compares JSON values exactly, so `true` and `1` differ. Use a separate `call` case for the service.
+
 ## Propose file changes
 
 An operation needs `operation`, `path` and `purpose`. Paths use forward slashes and exact spelling. The writer refuses traversal, case or Unicode collisions, reserved control paths and destinations that are already occupied. Use between one and 100 operations in a batch. An empty batch is available for import, a new assignment, a contract-only change or a fresh check of earlier work.
@@ -103,6 +121,7 @@ Every named case must pass. The verifier also compares all specification digests
 | --- | --- |
 | `file` | Give `path` and `expect`, either a lowercase SHA-256, `directory` or `absent`. |
 | `replacement` | Give `path`, `before` and `after`. The accepted file must contain the old text once. The entire proposed file must match that single change. |
+| `module` | Give a Python file in `module`, a single variable `name` and a JSON value in `expect`. This checks that file only. It takes no `covers` and gives no credit for functions. |
 | `call` | Give `module` as a Python path, qualified `name`, `args`, `kwargs`, `covers` and `expect`. Expect one key, either `return` with a JSON value or `raises` with an exception class name. Instance methods and properties require a class constructible without arguments. |
 | `script` | Give Python `path`, string `args`, `covers` and `expect` with exact `exit`, `stdout` and `stderr`. |
 | `unittest` | Give a `directory`, exact `tests` IDs and `covers`. Each `test_*.py` file must define a discovered test case. Put `__init__.py` in nested test folders. Empty, missing, extra, skipped, failing and expected-failure tests prevent acceptance. This case covers test functions. Product code needs independent outcomes. |

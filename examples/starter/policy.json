@@ -25,8 +25,8 @@
   "contracts": {
     "preflight.summary": "d793fcf95e90450273e85dce13056fa335d493ee50eaf4a683451218a12a6ac6",
     "preflight.cli": "24152c991fe3f3b03c69e10b4e1b1b8b89f3f9f55011671faa2a41fdb2d946c2",
-    "check.layout": "6a1c602dc655829f2dd56b2dce01d56770aa91cb8d3e02a74ab827956e1fe689",
-    "check.docs": "cb08b817d08a0ef5c65631029321fa28eb72e50f14796b6710f3a1f3627ee458",
+    "check.layout": "23cdd54e4d22c0ab64be512cc4986cbbacf3391752a7f6a8e3a5801f177f88c2",
+    "check.docs": "08435e03b6a41a446cc2ab5fc30a9fbe16bc4c7de73a9efc9716bfdf1a2d87d9",
     "check.discovery": "be21573a176727ff2b832cb07146029235f4c6a1449646de97195b3114476cb3",
     "check.cli": "3c3a938b991919b6ab398af45bdc57ee22603a2ec0b0ae87416db535fd355815",
     "tests.run_example": "9c26f4db7b14e1d7136aee42f4ab5c60aa71a1f83d2ea742bf24a6db64b40132",
@@ -144,12 +144,12 @@
     "unchanged scripts/check.py": {
       "kind": "file",
       "path": "scripts/check.py",
-      "expect": "e5e06ffd17ef7476370765bd06959babc0dd828716c9891a6b5b01ed60a54f4d"
+      "expect": "ebe4bd26d5d789a719513b795d3dbdaf81ff33c19e764b3ad89eccbd983164c0"
     },
     "unchanged .github/workflows/check.yml": {
       "kind": "file",
       "path": ".github/workflows/check.yml",
-      "expect": "3e93bcbc9a3c2f6555c0bdd769e091558ad7b353f02bc7fac1263c4e61bf580b"
+      "expect": "d68604425807f8f5d589152d060459485bfc618fa96163d50e903561429c4dde"
     }
   }
 }

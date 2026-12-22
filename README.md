@@ -1,8 +1,10 @@
-# AgenticScaffold manager 0.2.1
+# AgenticScaffold manager 0.3.0
 
 The owner can run assigned programs against a private project, review a proposed revision and accept it after independent checks. The manager stores the files, contracts, decisions and recovery history outside the starter. It runs each program in a new Linux VM on an Apple silicon Mac.
 
-**The restrictions apply to programs launched by the manager.** A person or an agent with access to the owner's Mac account can still change host files. Give a worker only the read-only project view and one request channel. Keep the owner command, backups and verifier policy private. The examples use scripted Python programs. They do not connect to a model service or authenticate a person.
+The [local coding trial](LOCAL_AGENT.md) uses a real Ollama model to repair a failed save in a disposable Python project. The model can report a finding or propose one file. The owner decides when to check and accept a proposal. The designer and verifier in this trial are Python programs.
+
+**The VM restrictions apply to programs launched inside the guest.** The local model server runs on the Mac. A person or program with access to the owner's account can still change host files. Keep the owner command, backups and verifier policy private.
 
 ## Install from a fresh clone
 
@@ -15,16 +17,16 @@ python3 -I -B install.py bin
 ./bin/agentic-scaffold --version
 ```
 
-Expect `0.2.1`. The installer preserves an existing executable. See [installation and recovery](INSTALL.md) for upgrades. You can now [inspect a host checkout](#inspect-a-host-checkout).
+Expect `0.3.0`. The installer preserves an existing executable. See [installation and recovery](INSTALL.md) for upgrades. You can now [inspect a host checkout](#inspect-a-host-checkout).
 
-The [starter on main](https://github.com/JetKodiak/AgenticScaffold/tree/main) is a separate template. To run the compatibility tests or import the example, place the 0.1.1 starter beside this manager. Skip the clone command if it is already there.
+The [starter on main](https://github.com/JetKodiak/AgenticScaffold/tree/main) is a separate template. To run the compatibility tests or import the example, place the [0.1.2 starter](https://github.com/JetKodiak/AgenticScaffold/tree/ae61b7936cbb1eb76d40bc9afa4aa09ef7d88ec0) beside this manager. Skip the clone command if it is already there.
 
 ```sh
 git clone --single-branch --branch main https://github.com/JetKodiak/AgenticScaffold.git ../AgenticScaffold
 python3 -I -B -m unittest discover -s tests -v
 ```
 
-If you keep the starter elsewhere, set `AGENTIC_TEMPLATE` to the absolute path of the trusted copy before testing. The tests run that copy's code. The [manager workflow](.github/workflows/manager.yml) runs the portable suite on Linux and macOS. It does not boot virtual machines.
+If you keep the starter elsewhere, set `AGENTIC_TEMPLATE` to the absolute path of the trusted copy before testing. The tests run that copy's code. The [manager workflow](.github/workflows/manager.yml) runs the portable suite on Linux and macOS. The [starter workflow](https://github.com/JetKodiak/AgenticScaffold/blob/main/.github/workflows/check.yml) also checks changes to `main` against both manager policies in the source repository. Neither workflow needs a VM or a model.
 
 ## Build the isolated worker
 
@@ -86,7 +88,7 @@ The private JSON includes the rejected proposal. Treat the report as sensitive. 
 
 ## Import the starter
 
-Use a reviewed copy with no secrets. The [starter policy](examples/starter/policy.json) pins the 0.1.1 example, its tests, check command and workflow. Those four files must have the expected bytes. The implementer in this assignment has no edit permissions. For a 0.1.0 starter, keep the [0.2.0 manager and policy](https://github.com/JetKodiak/AgenticScaffold/tree/bcebb515414d2c77398ae110b277f55f9a1f03b7) with that project. See [version compatibility](INSTALL.md#version-compatibility).
+Use a reviewed copy with no secrets. The [starter policy](examples/starter/policy.json) pins the 0.1.2 example, its tests, check command and workflow. Those four files must have the expected bytes. The implementer in this assignment has no edit permissions. For an earlier starter, keep the corresponding manager and policy from the [version table](INSTALL.md#version-compatibility).
 
 ```sh
 project="$trial/starter"

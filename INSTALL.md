@@ -8,10 +8,23 @@ Follow the [fresh clone instructions](README.md#install-from-a-fresh-clone) for 
 
 | Starter | Manager and policy | Use |
 | --- | --- | --- |
-| [0.1.1](https://github.com/JetKodiak/AgenticScaffold/tree/main) | 0.2.1 | Current starter import. The policy checks the discovery guard and eleven function contracts. |
+| [0.1.2](https://github.com/JetKodiak/AgenticScaffold/tree/ae61b7936cbb1eb76d40bc9afa4aa09ef7d88ec0) | 0.3.0 | Current import. Checked test paths, titled links, the source repository workflow and eleven contracts. |
+| [0.1.1](https://github.com/JetKodiak/AgenticScaffold/tree/6da72a7869b309c0648727e20c19eae7537d851c) | [0.2.1](https://github.com/JetKodiak/AgenticScaffold/tree/a85948179250851760a08b1e16bb3ea154cbe310) | Discovery guard and eleven function contracts. |
 | [0.1.0](https://github.com/JetKodiak/AgenticScaffold/tree/b9fcf808105ba1f8c490d7c731e7329957f9e49a) | [0.2.0](https://github.com/JetKodiak/AgenticScaffold/tree/bcebb515414d2c77398ae110b277f55f9a1f03b7) | Original managed import with ten contracts. Its host profile also works with the original inspection tool. |
 
-The 0.2.1 host inspector accepts projects that specify manager 0.1.0, 0.2.0 or 0.2.1. Each managed import uses exact policy hashes. Keep an existing private project with its recorded command, Python interpreter and worker. A clone does not contain old executables, package caches or project backups. For rollback, save the working installation before upgrading.
+The 0.3.0 host inspector accepts projects that specify manager 0.1.0, 0.2.0, 0.2.1 or 0.3.0. Each managed import uses exact policy hashes. Keep an existing private project with its recorded command, Python interpreter and worker. A clone does not contain old executables, package caches or project backups. For rollback, save the working installation before upgrading.
+
+### Check a proposed pair
+
+In the source repository, a push or pull request targeting `main` checks the proposed starter against `manager`. The reverse workflow checks the proposed manager against `main`. The jobs print both commit IDs before running. A template copy runs only its own project checks.
+
+To test coordinated changes before publishing, put each candidate in a separate directory. From the proposed manager, run the following command with the path of the trusted starter.
+
+```sh
+AGENTIC_TEMPLATE=../AgenticScaffold python3 -I -B -m unittest discover -s tests -p test_template.py -v
+```
+
+The [import policy](examples/starter/policy.json) and [guide policy](examples/starter/guide-policy.json) pin `src/preflight.py`, `tests/test_preflight.py`, `scripts/check.py` and `.github/workflows/check.yml`. Review the diff before changing a digest in both policies. If the behavior changed, review the [designer's specifications](examples/starter/design.py), contract digests and expected cases too. CI never updates a pin. For a coordinated release, confirm the two job logs name the intended pair. Rerun a job if it fetched the previous companion revision during publication.
 
 ## Build a separate release
 
@@ -22,6 +35,7 @@ build=$(mktemp -d /private/tmp/agentic-build.XXXXXX)
 python3 -I -B install.py "$build/bin"
 python3 -I -B worker/build.py "$build/bin/worker" --cache "$build/packages"
 "$build/bin/agentic-scaffold" managed doctor
+AGENTIC_BIN="$build/bin/agentic-scaffold" AGENTIC_WORKER="$build/bin/worker" python3 -I -B tests/release_files.py
 ```
 
 The installer binds the zip application to the resolved Python executable and refuses an existing command. The worker builder reads [pinned package hashes](worker/packages.json) and downloads the exact ARM64 packages from the [Alpine 3.23 repository](https://dl-cdn.alpinelinux.org/alpine/v3.23/main/aarch64/). It checks each SHA-256 before extracting files. If you kept the packages from a previous build, pass `--offline --cache bin/packages` in place of the cache option above. Missing packages or changed hashes stop the build.
@@ -38,7 +52,7 @@ A manager code change, host Python version change or worker release change requi
 
 ### Review the starter guide update
 
-Run the [starter import](README.md#import-the-starter) first. These values assume the 0.1.1 example, revision 1 and contract generation 11. Check `managed status` before issuing the new assignment. The policy allows an edit only to `README.md`. It adds local diagnostic commands and leaves the starter release, settings and application files alone.
+Run the [starter import](README.md#import-the-starter) first. These values assume the 0.1.2 example, revision 1 and contract generation 11. Check `managed status` before issuing the new assignment. The policy allows an edit only to `README.md`. It adds local diagnostic commands and leaves the starter release, settings and application files alone.
 
 ```sh
 "$tool" managed assign "$project" --previous STARTER-1 --base 1 --generation 11 \
