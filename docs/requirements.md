@@ -18,7 +18,7 @@ The example only summarizes the inputs. It cannot establish that someone ran the
 
 ## REQ-002. Detect an incomplete check
 
-A fresh copy must support the [documented check](../scripts/check.py) without a network connection or local configuration. A missing directory, a broken local file link or invalid Python must stop the check.
+A fresh copy must support the [documented check](../scripts/check.py) without a network connection or local configuration. A missing directory, a broken local inline link or invalid Python must stop the check. An optional link title or angle brackets around a filename must not hide a missing file. The runner must reject a symbolic link in the configured test path before importing tests.
 
 Every `test_*.py` file under the configured tests directory must contribute at least one test case. If `tests/nested/test_save.py` goes undiscovered, the command must name the file and exit with code 1 even when every other test passes. After adding `tests/nested/__init__.py`, a failing test in that file must also produce exit code 1.
 

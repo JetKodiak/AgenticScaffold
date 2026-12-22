@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import sys
 import unittest
+from urllib.parse import unquote, urlsplit
 
 if sys.version_info < (3, 11):
     raise SystemExit("Project checks require Python 3.11 or newer.")
@@ -12,6 +13,10 @@ import tomllib
 
 
 ROOT = Path(__file__).resolve().parents[1]
+INLINE_LINK = re.compile(
+    r"""\]\(\s*(?:<([^<>\r\n]+)>|((?:\\[^\n]|[^\s()<>\\]|\([^()\n]*\))+))"""
+    r"""(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\([^()]*\)))?\s*\)"""
+)
 
 
 def layout(root: Path) -> dict[str, Path]:
@@ -28,6 +33,12 @@ def layout(root: Path) -> dict[str, Path]:
     paths = {}
     for name in ("source", "tests", "tasks", "decisions"):
         local = Path(config["paths"][name])
+        if name == "tests":
+            if local.is_absolute() or ".." in local.parts:
+                raise ValueError("The tests directory must use a project-relative path")
+            for component in (local, *local.parents):
+                if (root / component).is_symlink():
+                    raise ValueError(f"Test directory uses a symbolic link: {component}")
         path = (root / local).resolve()
         if local.is_absolute() or not path.is_relative_to(root) or path == root or not path.is_dir():
             raise ValueError(f"Invalid {name} directory in scaffold.toml")
@@ -50,10 +61,12 @@ def check_docs(root: Path) -> None:
         text = doc.read_text(encoding="utf-8")
         if re.search(r"^(?:<<<<<<< |=======\s*$|>>>>>>> )", text, re.MULTILINE):
             raise ValueError(f"Unresolved merge conflict in {doc.relative_to(root)}")
-        for target in re.findall(r"\]\(([^\s)]+)\)", text):
-            name = target.split("#", 1)[0]
-            if not name or re.match(r"[a-zA-Z]+:", name):
+        for angle, bare in INLINE_LINK.findall(text):
+            target = angle or bare
+            parts = urlsplit(target)
+            if parts.scheme or parts.netloc or not parts.path:
                 continue
+            name = unquote(re.sub(r"\\([()\\])", r"\1", parts.path))
             path = (doc.parent / name).resolve()
             if not path.is_relative_to(root) or not path.exists():
                 raise ValueError(f"Broken local link in {doc.relative_to(root)}: {target}")

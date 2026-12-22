@@ -1,8 +1,8 @@
 format = 1
 template = "AgenticScaffold"
-origin_version = "0.1.0"
-template_version = "0.1.1"
-manager_version = "0.2.1"
+origin_version = "0.1.2"
+template_version = "0.1.2"
+manager_version = "0.3.0"
 language = "python"
 python_minimum = "3.11"
 

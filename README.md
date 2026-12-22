@@ -28,12 +28,16 @@ Use `test_*.py` for modules that define tests and put an `__init__.py` in every 
 
 The starter runs ordinary checks. If the project requires mandatory controls, the owner must install the compatible manager separately and verify isolation first. If the manager is absent or reports inspection only, limit that session to inspection and diagnostics. See [how acceptance works](docs/decisions/0001-acceptance.md).
 
-For this 0.1.1 starter, use the [manager 0.2.1 branch](https://github.com/JetKodiak/AgenticScaffold/tree/manager) and follow the [installation guide](https://github.com/JetKodiak/AgenticScaffold/blob/manager/INSTALL.md). Clone it into a separate directory. The owner can inspect a checkout on macOS or Linux. Isolated workers require an Apple silicon Mac. Only programs the manager launches in those workers have the tested restrictions.
+For this 0.1.2 starter, use the [manager 0.3.0 branch](https://github.com/JetKodiak/AgenticScaffold/tree/manager) and follow the [installation guide](https://github.com/JetKodiak/AgenticScaffold/blob/manager/INSTALL.md). Clone it into a separate directory. The owner can inspect a checkout on macOS or Linux. Isolated workers require an Apple silicon Mac. Only programs the manager launches in those workers have the tested restrictions.
 
-The original 0.1.0 starter works with manager 0.2.0. Its [original import policy](https://github.com/JetKodiak/AgenticScaffold/blob/bcebb515414d2c77398ae110b277f55f9a1f03b7/examples/starter/policy.json) checks the earlier test runner. The current policy checks the revised runner. Keep private inventories and verification evidence outside Git.
+In the source repository, a change to either branch runs the manager's compatibility tests against the other branch. The tests compare four files with both approved policies and check the guide change against this README. A change to a pinned file requires an explicit policy review. Projects created from the template skip this job and keep their ordinary checks.
+
+The optional [local coding trial](https://github.com/JetKodiak/AgenticScaffold/blob/manager/LOCAL_AGENT.md) gives a model one Python module to repair in a disposable project. The owner reviews its proposal and requests independent checks before acceptance. The starter never contacts a model.
+
+For an earlier project, use the compatible pair in the [version table](https://github.com/JetKodiak/AgenticScaffold/blob/manager/INSTALL.md). Keep private inventories and verification evidence outside Git.
 
 ## Recover or upgrade
 
 Keep a separate copy of staged, unstaged and untracked work before recovery. For a Git project, open the last known good commit in a separate worktree with `git worktree add --detach ../recovery <commit>`, choosing an unused path. Repeat the checks there and compare the copies before restoring anything. In a managed project, use the manager's recovery procedure and preserve discrepancies for review.
 
-To upgrade a customized project, compare [starter 0.1.0](https://github.com/JetKodiak/AgenticScaffold/tree/b9fcf808105ba1f8c490d7c731e7329957f9e49a) with 0.1.1. Apply the runner and guide changes to a separate copy. Keep `origin_version`, local choices and application tests. Update `template_version` and `manager_version` after resolving conflicts. Run the checks in both copies and keep the earlier one for rollback.
+A fresh copy starts with `origin_version` and `template_version` both set to 0.1.2. To upgrade a customized project, compare its base, such as [starter 0.1.1](https://github.com/JetKodiak/AgenticScaffold/tree/6da72a7869b309c0648727e20c19eae7537d851c), with the new release. Apply the changes to a separate copy. Preserve the original `origin_version`, local choices and application tests. Update `template_version` and `manager_version` after resolving conflicts. Run the checks in both copies and keep the earlier one for rollback.
