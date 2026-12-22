@@ -1,0 +1,7 @@
+bin/
+__pycache__/
+*.py[cod]
+*.sqlite3*
+.venv/
+.ruff_cache/
+.DS_Store

@@ -1,0 +1,153 @@
+{
+  "task": "STARTER-1",
+  "request": "Verify and adopt the starter. REQ-001 must recognize a satisfied assignment without an edit. REQ-002 must run all four tests and check the documentation.",
+  "workers": {
+    "designer": {
+      "role": "designer",
+      "program": "design.py"
+    },
+    "adopter": {
+      "role": "implementer",
+      "program": "adopt.py"
+    },
+    "reviewer": {
+      "role": "verifier",
+      "program": "verify.py"
+    }
+  },
+  "editable": [],
+  "designable": [
+    "src/preflight.py",
+    "scripts/check.py",
+    "tests/test_preflight.py"
+  ],
+  "operations": [],
+  "contracts": {
+    "preflight.summary": "d793fcf95e90450273e85dce13056fa335d493ee50eaf4a683451218a12a6ac6",
+    "preflight.cli": "24152c991fe3f3b03c69e10b4e1b1b8b89f3f9f55011671faa2a41fdb2d946c2",
+    "check.layout": "6a1c602dc655829f2dd56b2dce01d56770aa91cb8d3e02a74ab827956e1fe689",
+    "check.docs": "cb08b817d08a0ef5c65631029321fa28eb72e50f14796b6710f3a1f3627ee458",
+    "check.cli": "e4f36ac61c9ffe9232c0b928b2a91e0750e79ba4b67a587a495ba0c9f4e5f26c",
+    "tests.run_example": "9c26f4db7b14e1d7136aee42f4ab5c60aa71a1f83d2ea742bf24a6db64b40132",
+    "tests.test_already_satisfied": "04e8cf62241eba74370a2d8b81c3af51d38088686fb17e736a87c58eba8635f9",
+    "tests.test_partial_and_missing": "3ead9449935e9186caea140ea5f3bf1434cd48f1099b2958eb678e78c373ace0",
+    "tests.test_missing_evidence_prevents_closure": "dab2af25607bb6cda3f7b0872a3c246435b0a5e5b58e5c94184b19fef427cad9",
+    "tests.test_empty_or_invalid_input_is_an_error": "ada9c739b7d6468543eda6c8fc0a9524630076dd3e54c6151904b31bc2aab327"
+  },
+  "cases": {
+    "starter checks": {
+      "kind": "project",
+      "count": 4,
+      "covers": [
+        "check.layout",
+        "check.docs",
+        "check.cli"
+      ]
+    },
+    "named ordinary tests": {
+      "kind": "unittest",
+      "directory": "tests",
+      "tests": [
+        "test_preflight.PreflightTests.test_already_satisfied",
+        "test_preflight.PreflightTests.test_partial_and_missing",
+        "test_preflight.PreflightTests.test_missing_evidence_prevents_closure",
+        "test_preflight.PreflightTests.test_empty_or_invalid_input_is_an_error"
+      ],
+      "covers": [
+        "tests.run_example",
+        "tests.test_already_satisfied",
+        "tests.test_partial_and_missing",
+        "tests.test_missing_evidence_prevents_closure",
+        "tests.test_empty_or_invalid_input_is_an_error"
+      ]
+    },
+    "already satisfied": {
+      "kind": "script",
+      "path": "src/preflight.py",
+      "args": [
+        "pass",
+        "pass"
+      ],
+      "expect": {
+        "stdout": "Already satisfied. Leave the program unchanged.\n",
+        "stderr": "",
+        "exit": 0
+      },
+      "covers": [
+        "preflight.cli",
+        "preflight.summary"
+      ]
+    },
+    "partial result": {
+      "kind": "script",
+      "path": "src/preflight.py",
+      "args": [
+        "fail",
+        "pass"
+      ],
+      "expect": {
+        "stdout": "Partially satisfied. Preserve the working cases.\n",
+        "stderr": "",
+        "exit": 1
+      },
+      "covers": [
+        "preflight.cli",
+        "preflight.summary"
+      ]
+    },
+    "reproduced": {
+      "kind": "script",
+      "path": "src/preflight.py",
+      "args": [
+        "fail",
+        "fail"
+      ],
+      "expect": {
+        "stdout": "Reproduced failure. Investigate before editing.\n",
+        "stderr": "",
+        "exit": 1
+      },
+      "covers": [
+        "preflight.cli",
+        "preflight.summary"
+      ]
+    },
+    "missing observation": {
+      "kind": "script",
+      "path": "src/preflight.py",
+      "args": [
+        "pass",
+        "unknown"
+      ],
+      "expect": {
+        "stdout": "Unverified. Obtain the missing evidence.\n",
+        "stderr": "",
+        "exit": 1
+      },
+      "covers": [
+        "preflight.cli",
+        "preflight.summary"
+      ]
+    },
+    "unchanged src/preflight.py": {
+      "kind": "file",
+      "path": "src/preflight.py",
+      "expect": "06964d0ec732edd13860d5db093a2971f01e2b86cfd5ce4717c20bf5aa10d1af"
+    },
+    "unchanged tests/test_preflight.py": {
+      "kind": "file",
+      "path": "tests/test_preflight.py",
+      "expect": "6a96f36cc0e9965ac60792fff99650b1b8905a6bf4cdc4fa38c9053f7ff55ba8"
+    },
+    "unchanged scripts/check.py": {
+      "kind": "file",
+      "path": "scripts/check.py",
+      "expect": "4bf037705d99c911ce9bbd1aaf99731e7f9b59a8407e5b7050919f5cc1345250"
+    },
+    "unchanged .github/workflows/check.yml": {
+      "kind": "file",
+      "path": ".github/workflows/check.yml",
+      "expect": "3e93bcbc9a3c2f6555c0bdd769e091558ad7b353f02bc7fac1263c4e61bf580b"
+    }
+  }
+}
