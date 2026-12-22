@@ -1,0 +1,20 @@
+# Local Python tools and test outputs
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Machine-specific settings
+.DS_Store
+.env
+.env.*
+!.env.example
+*.local.toml

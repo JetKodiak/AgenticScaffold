@@ -1,0 +1,17 @@
+format = 1
+template = "AgenticScaffold"
+origin_version = "0.1.0"
+template_version = "0.1.0"
+manager_version = "0.1.0"
+language = "python"
+python_minimum = "3.11"
+
+[paths]
+source = "src"
+tests = "tests"
+tasks = "docs/tasks"
+decisions = "docs/decisions"
+
+[conventions]
+test_pattern = "test_*.py"
+requirement_prefix = "REQ-"
