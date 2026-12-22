@@ -59,6 +59,42 @@ def check_docs(root: Path) -> None:
                 raise ValueError(f"Broken local link in {doc.relative_to(root)}: {target}")
 
 
+def discover_tests(directory: Path) -> unittest.TestSuite:
+    """Require a discovered unittest case defined in every test_*.py file."""
+    missing = set()
+    folders = [directory]
+    while folders:
+        for item in folders.pop().iterdir():
+            if item.is_symlink() and (item.is_dir() or item.match("test_*.py")):
+                raise ValueError(f"Cannot verify tests through a symbolic link: {item}")
+            if item.is_dir():
+                folders.append(item)
+            elif item.match("test_*.py"):
+                missing.add(item)
+
+    loader = unittest.TestLoader()
+    suite = loader.discover(str(directory), pattern="test_*.py")
+    if loader.errors:
+        raise ValueError("Test discovery failed.\n" + "\n".join(loader.errors))
+    pending = [suite]
+    while pending:
+        case = pending.pop()
+        if isinstance(case, unittest.TestSuite):
+            pending.extend(case)
+        else:
+            module = sys.modules.get(type(case).__module__)
+            if module and hasattr(module, "__file__") and module.__file__:
+                missing.discard(Path(module.__file__).resolve())
+    if missing:
+        names = ", ".join(sorted(p.relative_to(directory).as_posix() for p in missing))
+        raise ValueError(
+            f"Incomplete test run. No tests discovered in {names}. "
+            "Use valid Python module names, put __init__.py in each nested test directory "
+            "and define a unittest.TestCase with a test method in each test file."
+        )
+    return suite
+
+
 def main() -> int:
     paths = layout(ROOT)
     check_docs(ROOT)
@@ -66,9 +102,10 @@ def main() -> int:
         for file in directory.rglob("*.py"):
             compile(file.read_bytes(), str(file), "exec")
     sys.path.insert(0, str(paths["source"]))
-    suite = unittest.defaultTestLoader.discover(str(paths["tests"]))
+    suite = discover_tests(paths["tests"])
+    expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    if not result.testsRun or result.skipped or result.expectedFailures:
+    if not expected or result.testsRun != expected or result.skipped or result.expectedFailures:
         print("Incomplete test run. Check discovery, skips and expected failures.", file=sys.stderr)
         return 1
     return int(not result.wasSuccessful())

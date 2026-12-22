@@ -18,4 +18,8 @@ The example only summarizes the inputs. It cannot establish that someone ran the
 
 ## REQ-002. Detect an incomplete check
 
-A fresh copy must support the [documented check](../scripts/check.py) without a network connection or local configuration. A missing directory, a broken local file link, invalid Python, an empty suite, a failure or a skipped test must stop the check. Independent acceptance stays outside the project.
+A fresh copy must support the [documented check](../scripts/check.py) without a network connection or local configuration. A missing directory, a broken local file link or invalid Python must stop the check.
+
+Every `test_*.py` file under the configured tests directory must contribute at least one test case. If `tests/nested/test_save.py` goes undiscovered, the command must name the file and exit with code 1 even when every other test passes. After adding `tests/nested/__init__.py`, a failing test in that file must also produce exit code 1.
+
+The runner must execute the entire discovered suite. An empty suite, failure, error, skip, expected failure or unexpected success must prevent a pass. Independent acceptance stays outside the project.

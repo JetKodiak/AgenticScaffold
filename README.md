@@ -17,28 +17,23 @@ Try `python3 -I -B src/preflight.py pass unknown`. It should print `Unverified. 
 
 ## Start a project
 
-1. Use GitHub's [template action](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template) on a published template or copy the starter files into a new directory without the original `.git`. Include `.github` and `.gitignore`. Keep the starting release in [scaffold.toml](scaffold.toml).
+1. Open [JetKodiak/AgenticScaffold](https://github.com/JetKodiak/AgenticScaffold) and choose **Use this template**. Leave **Include all branches** unchecked so the new repository contains only `main`. See [GitHub's instructions](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template). For a manual copy, include `.github` and `.gitignore`, and leave out `.git`.
 2. Run the [practice assignment](docs/tasks/README.md) in a new terminal. Record a known good revision in your own project before customization.
 3. Describe the first user-visible behavior in [requirements](docs/requirements.md) and its path through the [architecture](docs/architecture.md). Replace `src/preflight.py` and `tests/test_preflight.py` together when the project has its own program and tests. Update the example commands and links at the same time.
 4. Give each agent an assignment and the [agent guide](AGENTS.md). Keep secrets, private test cases and live project records outside the starter.
+
+Use `test_*.py` for modules that define tests and put an `__init__.py` in every nested test directory. The check names any test files that contribute no cases. See [how discovery works](docs/architecture.md).
 
 ## Before giving an agent write access
 
 The starter runs ordinary checks. If the project requires mandatory controls, the owner must install the compatible manager separately and verify isolation first. If the manager is absent or reports inspection only, limit that session to inspection and diagnostics. See [how acceptance works](docs/decisions/0001-acceptance.md).
 
-The companion manager 0.1.0 can inspect real projects. Its controlled writer runs only in disposable demonstrations. With the executable on your path, run these commands from the root.
+For this 0.1.1 starter, use the [manager 0.2.1 branch](https://github.com/JetKodiak/AgenticScaffold/tree/manager) and follow the [installation guide](https://github.com/JetKodiak/AgenticScaffold/blob/manager/INSTALL.md). Clone it into a separate directory. The owner can inspect a checkout on macOS or Linux. Isolated workers require an Apple silicon Mac. Only programs the manager launches in those workers have the tested restrictions.
 
-```sh
-agentic-scaffold doctor
-agentic-scaffold init
-agentic-scaffold audit
-agentic-scaffold resume --json
-```
-
-In this version `doctor` exits with code 2 because mandatory control is unavailable. The first `init` records an external inventory. Later runs report differences against that original inventory. The report can contain private paths and source signatures. Keep it out of Git.
+The original 0.1.0 starter works with manager 0.2.0. Its [original import policy](https://github.com/JetKodiak/AgenticScaffold/blob/bcebb515414d2c77398ae110b277f55f9a1f03b7/examples/starter/policy.json) checks the earlier test runner. The current policy checks the revised runner. Keep private inventories and verification evidence outside Git.
 
 ## Recover or upgrade
 
 Keep a separate copy of staged, unstaged and untracked work before recovery. For a Git project, open the last known good commit in a separate worktree with `git worktree add --detach ../recovery <commit>`, choosing an unused path. Repeat the checks there and compare the copies before restoring anything. In a managed project, use the manager's recovery procedure and preserve discrepancies for review.
 
-This starter is version 0.1.0. It has no earlier release to migrate. For a later release, compare the original and new templates in a disposable directory. Apply reviewed changes to a copy of the customized project. Preserve `origin_version`, local choices and application tests. Update `template_version` after resolving conflicts. Check a fresh copy and the customized copy, then rehearse rollback before adopting the update.
+To upgrade a customized project, compare [starter 0.1.0](https://github.com/JetKodiak/AgenticScaffold/tree/b9fcf808105ba1f8c490d7c731e7329957f9e49a) with 0.1.1. Apply the runner and guide changes to a separate copy. Keep `origin_version`, local choices and application tests. Update `template_version` and `manager_version` after resolving conflicts. Run the checks in both copies and keep the earlier one for rollback.

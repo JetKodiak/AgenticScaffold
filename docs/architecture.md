@@ -2,7 +2,9 @@
 
 The starter uses Python's standard library. The [example](../src/preflight.py) parses the results supplied on the command line, summarizes them and prints one message. It neither reads project state nor writes files. It has no dependency on tests or on an installed manager.
 
-The [check command](../scripts/check.py) reads [scaffold.toml](../scaffold.toml), checks the layout and local Markdown file links, compiles Python source in memory and runs the ordinary tests. Tests can import modules from the source directory. Put nested tests in packages with an `__init__.py` so discovery can find them.
+The [check command](../scripts/check.py) reads [scaffold.toml](../scaffold.toml), checks the layout and local Markdown file links, compiles Python source in memory and runs the ordinary tests. Tests can import modules from the source directory.
+
+The runner lists `test_*.py` files before discovery. It checks the defining module of each discovered test case against that list, then compares the number of tests run with the size of the suite. Use valid module names and put an `__init__.py` in each nested test directory. Define at least one `unittest.TestCase` with a test method per test file. Give helper modules a different prefix. Test directories and test files must not be symbolic links.
 
 ## Managed projects
 
