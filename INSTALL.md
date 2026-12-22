@@ -8,7 +8,7 @@ Follow the [fresh clone instructions](README.md#install-from-a-fresh-clone) for 
 
 | Starter | Manager and policy | Use |
 | --- | --- | --- |
-| [0.1.2](https://github.com/JetKodiak/AgenticScaffold/tree/ae61b7936cbb1eb76d40bc9afa4aa09ef7d88ec0) | 0.3.0 | Current import. Checked test paths, titled links, the source repository workflow and eleven contracts. |
+| [0.1.2](https://github.com/JetKodiak/AgenticScaffold/tree/ae61b7936cbb1eb76d40bc9afa4aa09ef7d88ec0) | [0.3.0](https://github.com/JetKodiak/AgenticScaffold/tree/210bf2444bc1b4c1efb1ded580d5ec6ff40829a8) | Current import. Checked test paths, titled links, the source repository workflow and eleven contracts. |
 | [0.1.1](https://github.com/JetKodiak/AgenticScaffold/tree/6da72a7869b309c0648727e20c19eae7537d851c) | [0.2.1](https://github.com/JetKodiak/AgenticScaffold/tree/a85948179250851760a08b1e16bb3ea154cbe310) | Discovery guard and eleven function contracts. |
 | [0.1.0](https://github.com/JetKodiak/AgenticScaffold/tree/b9fcf808105ba1f8c490d7c731e7329957f9e49a) | [0.2.0](https://github.com/JetKodiak/AgenticScaffold/tree/bcebb515414d2c77398ae110b277f55f9a1f03b7) | Original managed import with ten contracts. Its host profile also works with the original inspection tool. |
 
