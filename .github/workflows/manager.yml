@@ -17,7 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # These tests need a macOS host only. Run the VM suite separately on Apple silicon.
+        os: [ubuntu-latest, macos-26-intel]
         python: ["3.11", "3.15"]
     steps:
       - name: Check out the manager under test

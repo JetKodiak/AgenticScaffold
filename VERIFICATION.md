@@ -4,6 +4,8 @@ Local manager 0.3.0, December 22, 2026. Tests used disposable projects on an App
 
 All 65 portable tests passed locally under Python 3.12.1, 3.13.7 and 3.15.0. All seven [installed VM scenarios](tests/managed_scenarios.py) passed under host Python 3.15.0. The separate [local coding trial](tests/live_agent.py) and the legacy `proof` and `exercise` demonstrations also passed. See [manager workflow runs](https://github.com/JetKodiak/AgenticScaffold/actions/workflows/manager.yml) and [starter workflow runs](https://github.com/JetKodiak/AgenticScaffold/actions/workflows/check.yml) for separate hosted results.
 
+The hosted macOS jobs use [GitHub's Intel macOS 26 runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). The [first two attempts on Apple silicon](https://github.com/JetKodiak/AgenticScaffold/actions/runs/51145297680) ended in the queue because no hosted runner took the jobs. The hosted jobs test portable behavior on Python 3.11 and 3.15. The VM and model trials require a separate Apple silicon Mac.
+
 ## Local coding trial
 
 The [trial](LOCAL_AGENT.md) used Ollama 0.40.6 and the local `qwen3.5:9b` build pinned in the [policy](examples/greetings/agent-policy.json). All four model requests used separate sessions. The designer, deliberate fault and verifier were scripted. A new process reproduced the failure without a chat transcript.
